@@ -1,10 +1,10 @@
 // CodeNoJutsu service worker: makes the site installable and usable offline.
-const VERSION = 'cnj-v1';
+const VERSION = 'cnj-v2';
 const CORE = [
   '/', '/about', '/work', '/team', '/contact', '/offline',
   '/styles.css', '/script.js', '/manifest.webmanifest',
-  '/assets/logo-dark.png', '/assets/logo-light.png', '/assets/favicon.png', '/assets/icon-192.png',
-  '/assets/felduf.jpg', '/assets/wearjesu.jpg', '/assets/rhema.jpg',
+  '/assets/logo-dark.webp', '/assets/logo-light.webp', '/assets/favicon.png', '/assets/icon-192.png',
+  '/assets/felduf.webp', '/assets/wearjesu.webp', '/assets/rhema.webp',
 ];
 
 self.addEventListener('install', (e) => {

@@ -17,34 +17,35 @@ body.admin { background: #fafafa; min-height: 100vh; }
 .auth-card .form { max-width: none; }
 .auth-card .btn { width: 100%; }
 .auth-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; font-size: 13px; }
-.auth-links button, .linkish { color: var(--ink-65); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
-.auth-links button:hover, .linkish:hover { color: var(--ink); }
-.back-site { display: inline-flex; gap: 6px; margin-top: 26px; font-size: 13px; color: var(--ink-45); }
-.back-site:hover { color: var(--ink); }
+.auth-links button { padding: 9px 14px; border: 1px solid var(--line); border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink); background: var(--white); }
+.auth-links button:hover { border-color: var(--ink); }
+.linkish { color: var(--ink); font-weight: 600; }
+.linkish:hover { opacity: .7; }
+.back-site { margin-top: 26px; }
 
 /* ---------- app shell ---------- */
 .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
 .side {
-  position: sticky; top: 0; height: 100vh; background: var(--ink); color: rgba(255,255,255,.6);
-  display: flex; flex-direction: column; padding: 26px 16px;
+  position: sticky; top: 0; height: 100vh; height: 100dvh; background: var(--ink); color: rgba(255,255,255,.6);
+  display: flex; flex-direction: column; padding: 22px 16px 18px; overflow-y: auto; overscroll-behavior: contain;
 }
-.side .brand { color: var(--white); padding: 0 10px 26px; }
+.side .brand { color: var(--white); padding: 0 10px 20px; }
 .side .brand img { width: 34px; }
 .side .brand-name small { color: rgba(255,255,255,.4); }
 .side nav { display: grid; gap: 2px; }
 .side nav a {
-  display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px;
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px;
   font-size: 14px; font-weight: 500; transition: background .2s, color .2s;
 }
 .side nav a svg { width: 18px; height: 18px; flex: none; opacity: .8; }
 .side nav a:hover { color: var(--white); background: rgba(255,255,255,.06); }
 .side nav a.on { color: var(--ink); background: var(--white); }
 .side nav a .badge { margin-left: auto; background: #22c55e; color: #052e16; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
-.side-foot { margin-top: auto; padding: 16px 10px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+.side-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
 .side-foot strong { display: block; color: var(--white); font-weight: 500; }
 .side-foot span { display: block; font-size: 12px; margin: 2px 0 12px; overflow: hidden; text-overflow: ellipsis; }
-.side-foot a, .side-foot button { color: rgba(255,255,255,.6); font-size: 13px; margin-right: 14px; }
-.side-foot a:hover, .side-foot button:hover { color: var(--white); }
+.side-btn { display: inline-flex; padding: 8px 12px; margin: 0 6px 6px 0; border: 1px solid rgba(255,255,255,.16); border-radius: 7px; color: rgba(255,255,255,.8); font-size: 12.5px; font-weight: 600; }
+.side-btn:hover { border-color: var(--white); color: var(--white); }
 
 .main { padding: 0 clamp(20px, 4vw, 56px) 80px; min-width: 0; }
 .topbar {
@@ -67,7 +68,7 @@ body.admin { background: #fafafa; min-height: 100vh; }
 .stat { background: var(--white); border: 1px solid var(--line-soft); border-radius: 12px; padding: 20px; }
 .stat b { display: block; font-size: 34px; font-weight: 500; letter-spacing: -.03em; }
 .stat span { font-size: 13px; color: var(--ink-65); }
-.stat a { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; }
+.stat .mini { margin-top: 14px; }
 
 .list { display: grid; gap: 12px; }
 .row-item {

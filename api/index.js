@@ -16,7 +16,9 @@ const fail = (status, message) => { throw new HttpError(status, message); };
 function send(res, status, data, headers = {}) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
+  // Public site data is cached briefly at Vercel's edge so pages load fast; everything else is never cached.
+  const publicData = res.getHeader && res.getHeader('X-Cache-Public') && status === 200;
+  res.setHeader('Cache-Control', publicData ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=86400' : 'no-store');
   for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
   res.end(JSON.stringify(data));
 }
@@ -116,7 +118,8 @@ const route = (method, pattern, fn) => {
 };
 
 // Public site data
-route('GET', 'public/site', async () => {
+route('GET', 'public/site', async (req, res) => {
+  res.setHeader('X-Cache-Public', '1');
   const [projects, team, profile] = await Promise.all([
     query('SELECT * FROM projects ORDER BY featured DESC, sort, id'),
     query('SELECT * FROM team_members ORDER BY sort, id'),
@@ -134,7 +137,7 @@ route('GET', 'image/:id', async (req, res, { id }) => {
   if (!img) fail(404, 'Not found');
   res.statusCode = 200;
   res.setHeader('Content-Type', img.mime);
-  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
   res.end(img.data);
   return undefined;
 });

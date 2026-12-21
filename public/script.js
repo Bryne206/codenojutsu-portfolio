@@ -180,13 +180,14 @@
   };
 
   const hostOf = (u) => { try { return new URL(u).host; } catch (e) { return ''; } };
-  const img = (src) => (src && src);
+  // Bundled screenshots ship as small WebP files.
+  const img = (src) => (src && /^\/assets\/.+\.jpg$/.test(src) ? src.replace(/\.jpg$/, '.webp') : src);
 
   const shot = (p, cls = 'shot') => {
     const src = safeUrl(img(p.image));
     const url = safeUrl(p.url);
     const inner = `<div class="shot-bar"><i></i><i></i><i></i><em>${esc(hostOf(p.url) || p.title)}</em></div>${
-      src ? `<img src="${esc(src)}" alt="${esc(p.title)} screenshot" loading="lazy">` : '<div class="card-placeholder" style="margin:0;border:0;border-radius:0">No image yet</div>'}`;
+      src ? `<img class="fade" src="${esc(src)}" alt="${esc(p.title)} screenshot" width="1200" height="617" decoding="async">` : '<div class="card-placeholder" style="margin:0;border:0;border-radius:0">No image yet</div>'}`;
     return url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="${cls}">${inner}</a>` : `<div class="${cls}">${inner}</div>`;
   };
 
@@ -197,7 +198,7 @@
       <h3>${esc(p.title)}.</h3>
       <p>${esc(p.summary)}</p>
       <div class="tags">${(p.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
-      ${safeUrl(p.url) ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" class="text-link">View project <span class="arrow">↗</span></a>` : ''}
+      ${safeUrl(p.url) ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Project</a>` : ''}
     </article>`;
 
   const featured = (p) => `
@@ -209,7 +210,7 @@
         ${(p.specs || []).length ? `<div class="specs" data-reveal>${p.specs.map((s) => `<div class="spec"><span>${esc(s.label)}</span><span>${esc(s.value)}</span></div>`).join('')}</div>` : ''}
         <div class="feature-actions" data-reveal>
           ${safeUrl(p.url) ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" class="btn btn-dark">Visit Live Site</a>` : ''}
-          <a href="/contact" class="text-link">Build something similar <span class="arrow">↗</span></a>
+          <a href="/contact" class="btn btn-ghost">Build Something Similar</a>
         </div>
       </div>
       <div data-reveal data-reveal-delay="1">${shot(p)}</div>
@@ -218,11 +219,11 @@
   const initials = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
   const member = (m, i) => `
     <article class="member" data-reveal data-reveal-delay="${i % 3}">
-      <div class="photo">${safeUrl(m.image) ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" loading="lazy">` : `<span class="initials">${esc(initials(m.name))}</span>`}</div>
+      <div class="photo">${safeUrl(m.image) ? `<img class="fade" src="${esc(m.image)}" alt="${esc(m.name)}" decoding="async">` : `<span class="initials">${esc(initials(m.name))}</span>`}</div>
       <h3>${esc(m.name)}</h3>
       <p class="role">${esc(m.role)}</p>
       <p>${esc(m.bio)}</p>
-      ${safeUrl(m.link) ? `<a class="text-link" href="${esc(m.link)}" target="_blank" rel="noopener">Profile <span class="arrow">↗</span></a>` : ''}
+      ${safeUrl(m.link) ? `<a class="btn btn-ghost btn-sm" href="${esc(m.link)}" target="_blank" rel="noopener">View Profile</a>` : ''}
     </article>`;
 
   function render(data) {
@@ -266,13 +267,60 @@
     if (!document.documentElement.classList.contains('show-loader')) revealVisible();
   }
 
-  if (['home', 'work', 'team', 'about'].includes(page)) {
-    if (page === 'team') $('#team-grid').innerHTML = '<div class="member-skeleton"></div><div class="member-skeleton"></div><div class="member-skeleton"></div>';
-    fetch('/api/public/site', { headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(render)
-      .catch(() => render(FALLBACK));
+  // Fade images in once they have loaded, so nothing pops in half-drawn.
+  const settleImages = (root = document) => $$('img.fade:not(.ready)', root).forEach((im) => {
+    const done = () => im.classList.add('ready');
+    if (im.complete && im.naturalWidth) done(); else { im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); }
+  });
+
+  // Download every image the site uses up front (during the loading screen on first visit),
+  // so pages switch instantly with no images popping in.
+  const preloaded = new Set();
+  function preloadImages(data) {
+    const urls = [
+      ...(data.projects || []).map((p) => img(p.image)),
+      ...(data.team || []).map((m) => m.image),
+      data.profile && data.profile.image,
+    ].filter((u) => u && safeUrl(u) && !preloaded.has(u));
+    urls.forEach((u) => {
+      preloaded.add(u);
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = u;
+    });
   }
+
+  // Warm up the other pages too.
+  ['/', '/about', '/work', '/team', '/contact'].forEach((href) => {
+    if (href === location.pathname) return;
+    const l = document.createElement('link');
+    l.rel = 'prefetch';
+    l.href = href;
+    document.head.appendChild(l);
+  });
+
+  const CACHE_KEY = 'cnj-site-data';
+  let cachedData = null;
+  try { cachedData = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cachedData = null; }
+
+  const draw = (data) => {
+    if (['home', 'work', 'team', 'about'].includes(page)) render(data);
+    settleImages();
+  };
+
+  // Show the last saved content straight away, then refresh it from the server.
+  if (cachedData) { preloadImages(cachedData); draw(cachedData); } else if (page === 'team') {
+    $('#team-grid').innerHTML = '<div class="member-skeleton"></div><div class="member-skeleton"></div><div class="member-skeleton"></div>';
+  }
+  fetch('/api/public/site', { headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((data) => {
+      preloadImages(data);
+      const fresh = JSON.stringify(data);
+      if (!cachedData || fresh !== JSON.stringify(cachedData)) draw(data);
+      try { localStorage.setItem(CACHE_KEY, fresh); } catch (e) { /* storage full or blocked */ }
+    })
+    .catch(() => { if (!cachedData) draw(FALLBACK); });
 
   // ---------- Contact form ----------
   const form = $('#contact-form');

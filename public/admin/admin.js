@@ -179,8 +179,8 @@
   const state = { user: null, view: 'overview', unread: 0 };
 
   // ---------- auth screens ----------
-  const authWrap = (inner) => `<main class="auth"><div class="auth-card"><img class="logo" src="/assets/logo-dark.png" alt="CodeNoJutsu">${inner}
-    <a class="back-site" href="/">← Back to the website</a></div></main>`;
+  const authWrap = (inner) => `<main class="auth"><div class="auth-card"><img class="logo" src="/assets/logo-dark.webp" alt="CodeNoJutsu">${inner}
+    <a class="mini back-site" href="/">Back to the website</a></div></main>`;
 
   function renderAuth(mode, extra = {}) {
     if (mode === 'setup') {
@@ -309,10 +309,10 @@
       <a href="#${k}" data-view="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${v.label}${k === 'messages' ? '<span class="badge" id="unread" hidden></span>' : ''}</a>`).join('');
     app.innerHTML = `<div class="shell">
       <aside class="side" id="side">
-        <a class="brand" href="/"><img src="/assets/logo-light.png" alt=""><span class="brand-name">CodeNoJutsu<small>Dashboard</small></span></a>
+        <a class="brand" href="/"><img src="/assets/logo-light.webp" alt=""><span class="brand-name">CodeNoJutsu<small>Dashboard</small></span></a>
         <nav aria-label="Dashboard">${nav}</nav>
         <div class="side-foot"><strong>${esc(state.user.name)}</strong><span>${esc(state.user.email)} · ${state.user.role === 'admin' ? 'Owner' : 'Staff'}</span>
-          <a href="/" target="_blank" rel="noopener">View site ↗</a><button type="button" id="logout">Sign out</button></div>
+          <a class="side-btn" href="/" target="_blank" rel="noopener">View site</a><button type="button" class="side-btn" id="logout">Sign out</button></div>
       </aside>
       <div class="main">
         <div class="topbar">
@@ -363,13 +363,13 @@
       setHead('Overview', '<a class="btn btn-dark" href="#projects" id="quick-add">Add Project</a>');
       const [o, acts] = await Promise.all([api('admin/overview'), api('admin/activity')]);
       view.innerHTML = `<div class="stats">
-          <div class="stat"><b>${o.projects}</b><span>Projects on the site</span><br><a href="#projects">Manage →</a></div>
-          <div class="stat"><b>${o.team}</b><span>Team members</span><br><a href="#team">Manage →</a></div>
-          <div class="stat"><b>${o.unread}</b><span>Unread messages</span><br><a href="#messages">Open →</a></div>
-          <div class="stat"><b>${o.staff}</b><span>Invited staff</span><br><a href="#users">Manage →</a></div>
+          <div class="stat"><b>${o.projects}</b><span>Projects on the site</span><br><a class="mini" href="#projects">Manage</a></div>
+          <div class="stat"><b>${o.team}</b><span>Team members</span><br><a class="mini" href="#team">Manage</a></div>
+          <div class="stat"><b>${o.unread}</b><span>Unread messages</span><br><a class="mini" href="#messages">Open</a></div>
+          <div class="stat"><b>${o.staff}</b><span>Invited staff</span><br><a class="mini" href="#users">Manage</a></div>
         </div>
         <div class="panel"><h2>Recent activity</h2><p class="sub">The latest things that happened on your dashboard.</p>
-          ${actTable(acts.slice(0, 8))}<p style="margin-top:14px"><a class="linkish" href="#activity">See all activity</a></p></div>`;
+          ${actTable(acts.slice(0, 8))}<p style="margin-top:16px"><a class="mini" href="#activity">See All Activity</a></p></div>`;
       $('#quick-add').addEventListener('click', () => setTimeout(() => editProject(null), 50));
     },
 
@@ -381,7 +381,7 @@
       view.innerHTML = list.length ? `<div class="list">${list.map((p) => `
         <div class="row-item"><div class="thumb">${p.image ? `<img src="${esc(p.image)}" alt="">` : '—'}</div>
           <div><h3>${esc(p.title)} ${p.featured ? '<span class="pill dark">Featured</span>' : ''} ${p.category ? `<span class="pill">${esc(p.category)}</span>` : ''}</h3><p>${esc(p.summary)}</p></div>
-          <div class="acts">${p.url ? `<a class="mini" href="${esc(p.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}<button type="button" class="mini" data-edit="${p.id}">Edit</button><button type="button" class="mini danger" data-del="${p.id}">Delete</button></div>
+          <div class="acts">${p.url ? `<a class="mini" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : ''}<button type="button" class="mini" data-edit="${p.id}">Edit</button><button type="button" class="mini danger" data-del="${p.id}">Delete</button></div>
         </div>`).join('')}</div>` : '<div class="empty">No projects yet. Add your first one.</div>';
       view.onclick = async (e) => {
         const ed = e.target.closest('[data-edit]');
@@ -424,7 +424,7 @@
       const current = site.profile.image;
       view.innerHTML = `<div class="panel"><h2>Your photo</h2><p class="sub">This is the first thing people see on your <a class="linkish" href="/about" target="_blank">About page</a>. A portrait photo works best.</p>
         <div class="photo-edit">
-          <figure class="portrait">${current ? `<img src="${esc(current)}" alt="Your photo">` : '<div class="ph"><img src="/assets/logo-dark.png" alt=""></div>'}</figure>
+          <figure class="portrait">${current ? `<img src="${esc(current)}" alt="Your photo">` : '<div class="ph"><img src="/assets/logo-dark.webp" alt=""></div>'}</figure>
           <div><div class="upload" style="grid-template-columns:1fr"><div>
             <label class="mini" style="padding:12px 18px">${current ? 'Replace photo' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" id="ph-file"></label>
             ${current ? '<button type="button" class="mini danger" id="ph-del" style="margin-left:8px;padding:12px 18px">Remove photo</button>' : ''}
