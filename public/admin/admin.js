@@ -330,7 +330,7 @@
 
   function setHead(title, actions = '') {
     $('#title').textContent = title;
-    $('#crumbs').innerHTML = `<a href="/">Website</a><span class="sep">/</span><a href="#${state.user.role === 'admin' ? 'overview' : 'team'}">Dashboard</a><span class="sep">/</span><span aria-current="page">${esc(title)}</span>`;
+    $('#crumbs').innerHTML = `<a href="/">Website</a><span class="sep">/</span><span aria-current="page">Dashboard</span>`;
     $('#actions').innerHTML = actions;
     document.title = `${title} | CodeNoJutsu Admin`;
   }

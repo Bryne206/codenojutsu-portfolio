@@ -286,7 +286,7 @@ details p { padding: 0 48px 30px 0; font-size: 15px; line-height: 1.75; color: v
 
 /* ---------- footer ---------- */
 .site-footer { background: var(--ink); color: rgba(255,255,255,.6); padding: 96px var(--pad-x) 40px; }
-.footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 48px; max-width: 1280px; margin: 0 auto; }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 48px; max-width: 1280px; margin: 0 auto; }
 .footer-brand .brand { color: var(--white); margin-bottom: 22px; }
 .footer-brand .brand-name small { color: rgba(255,255,255,.4); }
 .footer-brand p { font-size: 14px; line-height: 1.7; max-width: 320px; margin-bottom: 26px; }
@@ -551,7 +551,7 @@ details p { padding: 0 48px 30px 0; font-size: 15px; line-height: 1.75; color: v
 /* ---------- Compact footer on phones ---------- */
 @media (max-width: 860px) {
   .site-footer { padding: 52px var(--pad-x) 28px; }
-  .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
   .footer-brand { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
   .footer-brand .brand { margin-bottom: 0; }
   .footer-brand p { display: none; }
@@ -560,7 +560,6 @@ details p { padding: 0 48px 30px 0; font-size: 15px; line-height: 1.75; color: v
   .footer-bottom { margin-top: 32px; padding-top: 18px; flex-direction: column; gap: 6px; font-size: 10px; }
 }
 @media (max-width: 560px) {
-  .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .page-nav .btn { width: auto; flex: 1; min-width: 0; padding: 13px 12px; }
 }
 

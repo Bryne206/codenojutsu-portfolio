@@ -53,7 +53,7 @@ body.admin { background: #fafafa; min-height: 100vh; }
   display: flex; align-items: center; gap: 16px; padding: 22px 0 18px; border-bottom: 1px solid var(--line-soft); margin-bottom: 30px;
 }
 .topbar h1 { font-size: 26px; font-weight: 500; letter-spacing: -.03em; }
-.topbar .crumbs { margin-bottom: 4px; }
+.topbar .crumbs { margin-bottom: 4px; font-size: 11px; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
 .topbar .actions { margin-left: auto; display: flex; gap: 10px; }
 .topbar .btn { min-width: 0; padding: 11px 20px; white-space: nowrap; }
 .menu-btn { display: none; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); place-items: center; }
@@ -171,4 +171,15 @@ table.log td.ip { font-family: var(--mono); font-size: 12px; color: var(--ink-45
   .row-item .thumb { width: 64px; height: 52px; }
   .row-item .acts { grid-column: 1 / -1; justify-content: flex-start; }
   .topbar .actions .btn { padding: 10px 14px; }
+  .topbar { padding: 14px 0 12px; gap: 12px; margin-bottom: 22px; }
+  .topbar .crumbs { display: none; }
+  .topbar h1 { font-size: 22px; }
+}
+@media (max-width: 640px) {
+  table.log thead { display: none; }
+  table.log, table.log tbody, table.log tr, table.log td { display: block; width: 100%; }
+  table.log tr { padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+  table.log td { padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+  table.log td.when { font-size: 12px; white-space: normal; }
+  table.log td.ip { display: none; }
 }
