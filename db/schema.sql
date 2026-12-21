@@ -97,3 +97,11 @@ CREATE TABLE IF NOT EXISTS gallery_photos (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS gallery_photos_status_idx ON gallery_photos (status, created_at DESC);
+
+-- Team logins (limited): each staff user is linked to one team member. Gallery posts come from the owner or team members.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS member_id INTEGER REFERENCES team_members(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_member_idx ON users (member_id) WHERE member_id IS NOT NULL;
+ALTER TABLE gallery_photos ALTER COLUMN member_id DROP NOT NULL;
+ALTER TABLE gallery_photos ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE gallery_photos ADD COLUMN IF NOT EXISTS by_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE gallery_photos ALTER COLUMN status SET DEFAULT 'approved';

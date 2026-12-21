@@ -286,7 +286,8 @@
     team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
     photo: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     messages: '<path d="M4 4h16v12H7l-3 3z"/>',
-    users: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    gallery: '<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/><path d="M7 3h10"/>',
     activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     account: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
@@ -294,14 +295,17 @@
   const VIEWS = {
     overview: { label: 'Overview', admin: true },
     projects: { label: 'Projects', admin: true },
-    team: { label: 'Team', admin: false },
+    team: { label: 'Team', admin: true },
+    profile: { label: 'My Profile', staff: true },
+    gallery: { label: 'Team Gallery' },
     photo: { label: 'My Photo', admin: true },
     messages: { label: 'Messages', admin: true },
     activity: { label: 'Activity', admin: true },
     settings: { label: 'Settings', admin: true },
     account: { label: 'My Account', admin: false },
   };
-  const allowed = (v) => VIEWS[v] && (!VIEWS[v].admin || state.user.role === 'admin');
+  const allowed = (v) => VIEWS[v] && (!VIEWS[v].admin || state.user.role === 'admin') && (!VIEWS[v].staff || state.user.role === 'staff');
+  const home = () => (state.user.role === 'admin' ? 'overview' : 'profile');
 
   function renderShell() {
     const nav = Object.entries(VIEWS).filter(([k]) => allowed(k)).map(([k, v]) => `
@@ -348,9 +352,9 @@
 
   function route() {
     if (!state.user) return;
-    let v = location.hash.replace('#', '') || (state.user.role === 'admin' ? 'overview' : 'team');
+    let v = location.hash.replace('#', '') || home();
     if (v === 'users') v = 'team';
-    if (!allowed(v)) v = state.user.role === 'admin' ? 'overview' : 'team';
+    if (!allowed(v)) v = home();
     state.view = v;
     $$('.side nav a').forEach((a) => a.classList.toggle('on', a.dataset.view === v));
     const view = $('#view');
@@ -369,7 +373,7 @@
           <div class="stat"><b>${o.projects}</b><span>Projects on the site</span><br><a class="mini" href="#projects">Manage</a></div>
           <div class="stat"><b>${o.team}</b><span>Team members</span><br><a class="mini" href="#team">Manage</a></div>
           <div class="stat"><b>${o.unread}</b><span>Unread messages</span><br><a class="mini" href="#messages">Open</a></div>
-          <div class="stat"><b>${o.pending}</b><span>Team photos waiting</span><br><a class="mini" href="#team">Review</a></div>
+          <div class="stat"><b>${o.photos}</b><span>Team gallery photos</span><br><a class="mini" href="#gallery">Open</a></div>
         </div>
         <div class="panel"><h2>Recent activity</h2><p class="sub">The latest things that happened on your dashboard.</p>
           ${actTable(acts.slice(0, 8))}<p style="margin-top:16px"><a class="mini" href="#activity">See All Activity</a></p></div>`;
@@ -402,51 +406,101 @@
     async team(view) {
       setHead('Team', '<button type="button" class="btn btn-dark" id="add">Add Member</button>');
       $('#add').addEventListener('click', () => editMember(null));
-      const [list, photos] = await Promise.all([api('admin/team'), api('admin/gallery')]);
-      const waiting = photos.filter((p) => p.status === 'pending');
-      view.innerHTML = `<p class="sub" style="color:var(--ink-65);margin-bottom:18px;font-size:14px">These people appear on the <a class="linkish" href="/team" target="_blank">Team page</a>. Only you can sign in here. To let someone add photos to the Team Gallery, send them their private photo link. It opens a simple upload page and nothing else.</p>` + (list.length ? `<div class="list" id="members">${list.map((m) => `
+      const list = await api('admin/team');
+      const badge = (l) => (!l ? '' : l.status === 'active' ? '<span class="pill green">Can sign in</span>' : l.status === 'invited' ? '<span class="pill amber">Invite sent</span>' : '<span class="pill red">Disabled</span>');
+      view.innerHTML = `<p class="sub" style="color:var(--ink-65);margin-bottom:18px;font-size:14px">Everyone here shows on the <a class="linkish" href="/team" target="_blank">Team page</a>. Give a member a login and they can only change their own photo and password and post to the Team Gallery. Nothing else in the dashboard.</p>` + (list.length ? `<div class="list">${list.map((m) => `
         <div class="row-item"><div class="thumb round">${m.image ? `<img src="${esc(m.image)}" alt="">` : esc(m.name.slice(0, 1))}</div>
-          <div><h3>${esc(m.name)} <span class="pill">${esc(m.role || 'No role')}</span> ${m.uploadLink ? '<span class="pill green">Photo link on</span>' : ''}</h3><p>${esc(m.bio)}</p></div>
-          <div class="acts"><button type="button" class="mini" data-link="${m.id}">${m.uploadLink ? 'New photo link' : 'Photo link'}</button>${m.uploadLink ? `<button type="button" class="mini" data-unlink="${m.id}">Turn off link</button>` : ''}<button type="button" class="mini" data-edit="${m.id}">Edit</button><button type="button" class="mini danger" data-del="${m.id}">Remove</button></div>
+          <div><h3>${esc(m.name)} <span class="pill">${esc(m.role || 'No role')}</span> ${badge(m.login)}</h3><p>${m.login ? `${esc(m.login.email)} · Last sign-in: ${when(m.login.last_login)}` : esc(m.bio)}</p></div>
+          <div class="acts">${m.login ? `
+            <button type="button" class="mini" data-reset="${m.id}">${m.login.status === 'invited' ? 'New invite link' : 'Reset password'}</button>
+            <button type="button" class="mini" data-toggle="${m.id}">${m.login.status === 'disabled' ? 'Enable' : 'Disable'}</button>` : `<button type="button" class="mini" data-login="${m.id}">Give Login</button>`}
+            <button type="button" class="mini" data-edit="${m.id}">Edit</button><button type="button" class="mini danger" data-del="${m.id}">Remove</button></div>
         </div>`).join('')}</div>` : '<div class="empty">No team members yet.</div>');
-      view.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:28px"><h2>Team Gallery ${waiting.length ? `<span class="pill amber">${waiting.length} waiting</span>` : ''}</h2>
-        <p class="sub">Photos your team sends show up here first. They only appear on the Team page after you approve them.</p>
-        ${photos.length ? `<div class="gal-admin">${photos.map((p) => `
-          <figure class="gal-item${p.status === 'pending' ? ' pending' : ''}"><img src="${esc(p.image)}" alt="" loading="lazy">
-            <figcaption><b>${esc(p.by)}</b>${p.caption ? ` · ${esc(p.caption)}` : ''}<span>${p.status === 'pending' ? 'Waiting for you' : 'On the site'}</span></figcaption>
-            <div class="acts">${p.status === 'pending' ? `<button type="button" class="mini" data-approve="${p.id}">Approve</button>` : `<button type="button" class="mini" data-hide="${p.id}">Hide</button>`}<button type="button" class="mini danger" data-pdel="${p.id}">Delete</button></div>
-          </figure>`).join('')}</div>` : '<div class="empty">No photos yet. Send a team member their photo link to get started.</div>'}</div>`);
       view.onclick = async (e) => {
-        const t = (sel) => e.target.closest(`[${sel}]`);
-        const find = (v) => list.find((m) => String(m.id) === v);
+        const t = (attr) => e.target.closest(`[${attr}]`);
+        const find = (el, key) => list.find((m) => String(m.id) === el.dataset[key]);
         try {
-          if (t('data-edit')) editMember(find(t('data-edit').dataset.edit));
+          if (t('data-edit')) editMember(find(t('data-edit'), 'edit'));
+          if (t('data-login')) giveLogin(find(t('data-login'), 'login'));
+          if (t('data-reset')) {
+            const m = find(t('data-reset'), 'reset');
+            const invited = m.login.status === 'invited';
+            if (!await confirmBox(invited ? `New invite link for ${m.name}?` : `Reset ${m.name}'s password?`, invited ? 'The old invite link stops working.' : 'They are signed out and need the new link to choose a password.', 'Create Link', false)) return;
+            const r = await api(`admin/users/${m.login.id}/reset`, { method: 'POST' });
+            showLink(`Link for ${m.name}`, r.link, r.emailed);
+            route();
+          }
+          if (t('data-toggle')) {
+            const m = find(t('data-toggle'), 'toggle');
+            const disable = m.login.status !== 'disabled';
+            if (disable && !await confirmBox(`Disable ${m.name}'s login?`, 'They are signed out and cannot sign in until you enable it again. Their profile stays on the Team page.', 'Disable')) return;
+            await api(`admin/users/${m.login.id}/status`, { method: 'POST', body: { disabled: disable } });
+            toast(disable ? 'Login disabled' : 'Login enabled');
+            route();
+          }
           if (t('data-del')) {
-            const m = find(t('data-del').dataset.del);
-            if (await confirmBox(`Remove ${m.name}?`, 'They will no longer show on the Team page, and their gallery photos and photo link are removed too.', 'Remove')) {
+            const m = find(t('data-del'), 'del');
+            if (await confirmBox(`Remove ${m.name}?`, 'They are removed from the Team page, their login is deleted and their gallery photos are removed.', 'Remove')) {
               await api(`admin/team/${m.id}`, { method: 'DELETE' }); toast('Team member removed'); route();
             }
           }
-          if (t('data-link')) {
-            const m = find(t('data-link').dataset.link);
-            if (m.uploadLink && !await confirmBox(`New photo link for ${m.name}?`, 'Their old link will stop working.', 'Make New Link', false)) return;
-            const r = await api(`admin/team/${m.id}/upload-link`, { method: 'POST' });
-            showLink(`Photo link for ${m.name}`, r.link, false);
-            route();
-          }
-          if (t('data-unlink')) {
-            const m = find(t('data-unlink').dataset.unlink);
-            if (await confirmBox(`Turn off ${m.name}'s photo link?`, 'The link stops working straight away. You can make a new one later.', 'Turn Off')) {
-              await api(`admin/team/${m.id}/upload-link`, { method: 'DELETE' }); toast('Photo link turned off'); route();
-            }
-          }
-          if (t('data-approve')) { await api(`admin/gallery/${t('data-approve').dataset.approve}`, { method: 'PUT', body: { approved: true } }); toast('Photo is now on the Team page'); route(); }
-          if (t('data-hide')) { await api(`admin/gallery/${t('data-hide').dataset.hide}`, { method: 'PUT', body: { approved: false } }); toast('Photo hidden from the site'); route(); }
-          if (t('data-pdel') && await confirmBox('Delete this photo?', 'This cannot be undone.')) {
-            await api(`admin/gallery/${t('data-pdel').dataset.pdel}`, { method: 'DELETE' }); toast('Photo deleted'); route();
-          }
         } catch (ex) { toast(ex.message, true); }
       };
+    },
+
+    async gallery(view) {
+      setHead('Team Gallery', '<label class="btn btn-dark" style="cursor:pointer">Post Photos<input type="file" accept="image/*" multiple id="g-file" hidden></label>');
+      const photos = await api('gallery');
+      view.innerHTML = `<p class="sub" style="color:var(--ink-65);margin-bottom:18px;font-size:14px">Photos here show in the Team Gallery under the team on the <a class="linkish" href="/team" target="_blank">Team page</a>. ${state.user.role === 'admin' ? 'You can delete any photo.' : 'You can delete the photos you posted.'}</p>
+        <div class="field" style="max-width:420px;margin-bottom:20px"><label for="g-cap">Caption for your next photos (optional)</label><input id="g-cap" maxlength="200" placeholder="Where or what is this?"></div>
+        ${photos.length ? `<div class="gal-admin">${photos.map((p) => `
+          <figure class="gal-item"><img src="${esc(p.image)}" alt="" loading="lazy">
+            <figcaption><b>${esc(p.by)}</b>${p.caption ? ` · ${esc(p.caption)}` : ''}<span>${when(p.created_at)}</span></figcaption>
+            ${p.canDelete ? `<div class="acts"><button type="button" class="mini danger" data-pdel="${p.id}">Delete</button></div>` : ''}
+          </figure>`).join('')}</div>` : '<div class="empty">No photos yet. Tap Post Photos to add the first one.</div>'}`;
+      $('#g-file').addEventListener('change', async (e) => {
+        const files = [...e.target.files].slice(0, 10);
+        if (!files.length) return;
+        const caption = $('#g-cap').value;
+        let n = 0;
+        try {
+          for (const f of files) {
+            toast(`Posting ${n + 1} of ${files.length}…`);
+            await api('gallery', { method: 'POST', body: { image: await readImage(f, 1600), caption } });
+            n += 1;
+          }
+          toast(n === 1 ? 'Photo posted' : `${n} photos posted`);
+        } catch (ex) { toast(n ? `${n} posted, then: ${ex.message}` : ex.message, true); }
+        route();
+      });
+      view.onclick = async (e) => {
+        const d = e.target.closest('[data-pdel]');
+        if (d && await confirmBox('Delete this photo?', 'It is removed from the Team page. This cannot be undone.')) {
+          await api(`gallery/${d.dataset.pdel}`, { method: 'DELETE' }).then(() => { toast('Photo deleted'); route(); }).catch((ex) => toast(ex.message, true));
+        }
+      };
+    },
+
+    async profile(view) {
+      setHead('My Profile');
+      const me = await api('me/profile');
+      view.innerHTML = `<div class="panel"><h2>${esc(me.name)}</h2><p class="sub">${esc(me.role || 'Team member')} · This is how you appear on the <a class="linkish" href="/team" target="_blank">Team page</a>. A clear photo of your face works best.</p>
+        <div class="photo-edit">
+          <figure class="portrait">${me.image ? `<img src="${esc(me.image)}" alt="Your photo">` : '<div class="ph"><img src="/assets/logo-dark.webp" alt=""></div>'}</figure>
+          <div><label class="mini" style="padding:12px 18px">${me.image ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" id="me-file" hidden></label>
+            <p class="hint" style="margin-top:12px;font-size:13px;color:var(--ink-45)">To change your name, role or bio, ask Felix.</p>
+            <p style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap"><a class="mini" href="#gallery">Post to Team Gallery</a><a class="mini" href="#account">Change my password</a></p></div>
+        </div></div>`;
+      $('#me-file').addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        try {
+          toast('Uploading…');
+          await api('me/photo', { method: 'POST', body: { image: await readImage(f, 900) } });
+          toast('Photo updated');
+          route();
+        } catch (ex) { toast(ex.message, true); }
+      });
     },
 
     async photo(view) {
@@ -581,13 +635,28 @@
 
   function showLink(title, link, emailed) {
     const o = showDialog(`<h2>${esc(title)}</h2>
-      <p>${emailed ? 'We emailed this link to them. You can also send it yourself on WhatsApp or anywhere else.' : 'Send this link to them on WhatsApp or by email. It only lets them upload photos, and you can turn it off at any time.'}</p>
+      <p>${emailed ? 'We emailed this link to them. You can also send it yourself on WhatsApp or anywhere else.' : 'Send this link to them on WhatsApp or by email. It works once.'}</p>
       <div class="linkbox field"><input readonly value="${esc(link)}" id="lnk"><button type="button" class="mini" id="cp">Copy</button></div>
       <div class="btns" style="margin-top:20px"><button type="button" class="btn btn-dark" data-close>Done</button></div>`);
     $('#cp', o).addEventListener('click', () => {
       const i = $('#lnk', o);
       i.select();
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copied')).catch(() => toast('Press and hold to copy the link', true));
+    });
+  }
+
+  function giveLogin(m) {
+    const d = drawer(`Give ${m.name} a login`, `<p style="color:var(--ink-65);font-size:14px;line-height:1.6;margin-bottom:22px">They can only change their own photo and password and post to the Team Gallery. You can reset, disable or remove their login at any time.</p>
+      <form class="form" id="gl" novalidate>
+        <div class="field"><label for="gl-email">Their email</label><input id="gl-email" name="email" type="email" required autocomplete="off"></div>
+        <div class="form-error" role="alert"></div>
+        <button class="btn btn-dark" type="submit">Create Invite Link</button>
+      </form>`);
+    bindForm($('#gl', d.el), async (data) => {
+      const r = await api(`admin/team/${m.id}/login`, { method: 'POST', body: data });
+      d.close();
+      showLink(`Invite for ${m.name}`, r.link, r.emailed);
+      route();
     });
   }
 

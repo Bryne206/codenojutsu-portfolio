@@ -124,8 +124,8 @@ route('GET', 'public/site', async (req, res) => {
     query('SELECT * FROM projects ORDER BY featured DESC, sort, id'),
     query('SELECT * FROM team_members ORDER BY sort, id'),
     getSetting('profile_image_id'),
-    query(`SELECT g.id, g.image_id, g.caption, t.name FROM gallery_photos g JOIN team_members t ON t.id = g.member_id
-           WHERE g.status = 'approved' ORDER BY g.created_at DESC LIMIT 60`),
+    query(`SELECT g.id, g.image_id, g.caption, COALESCE(NULLIF(g.by_name, ''), t.name, '') AS name FROM gallery_photos g
+           LEFT JOIN team_members t ON t.id = g.member_id WHERE g.status = 'approved' ORDER BY g.created_at DESC LIMIT 60`),
   ]);
   return {
     projects: projects.map(projectOut),
@@ -218,10 +218,6 @@ route('POST', 'auth/login', async (req, res) => {
     await log(null, req, 'Failed sign-in', str(b.email, 200));
     fail(401, result.error);
   }
-  if (result.user.role !== 'admin') {
-    await log(null, req, 'Blocked staff sign-in', str(b.email, 200));
-    fail(403, 'Only the site owner can sign in to the dashboard.');
-  }
   await startSession(req, res, result.user);
   await log(result.user, req, 'Signed in');
   return { ok: true };
@@ -281,7 +277,6 @@ route('POST', 'auth/accept', async (req, res) => {
   const b = await readBody(req);
   const t = await findLinkToken(b.token);
   if (!t) fail(404, 'This link has expired or was already used. Ask the site owner for a new one.');
-  if (t.kind === 'invite') fail(403, 'Dashboard invites are switched off. Only the site owner can sign in.');
   const problem = passwordProblem(b.password);
   if (problem) fail(400, problem);
   await query('UPDATE tokens SET used_at = now() WHERE id = $1', [t.id]);
@@ -293,7 +288,7 @@ route('POST', 'auth/accept', async (req, res) => {
 });
 
 route('POST', 'auth/password', async (req, res) => {
-  const user = await requireUser(req);
+  const user = await requireUser(req, ['admin', 'staff']);
   const b = await readBody(req);
   const full = await one('SELECT password_hash FROM users WHERE id = $1', [user.id]);
   const bcrypt = (await import('bcryptjs')).default;
@@ -356,7 +351,12 @@ route('DELETE', 'admin/projects/:id', async (req, res, { id }) => {
 // Team (owner and invited staff)
 route('GET', 'admin/team', async (req) => {
   await requireUser(req);
-  return (await query('SELECT * FROM team_members ORDER BY sort, id')).map((t) => ({ ...teamOut(t), uploadLink: Boolean(t.upload_token_hash) }));
+  const rows = await query(`SELECT t.*, u.id AS login_id, u.email AS login_email, u.status AS login_status, u.last_login
+    FROM team_members t LEFT JOIN users u ON u.member_id = t.id AND u.role = 'staff' ORDER BY t.sort, t.id`);
+  return rows.map((t) => ({
+    ...teamOut(t),
+    login: t.login_id ? { id: t.login_id, email: t.login_email, status: t.login_status, last_login: t.last_login } : null,
+  }));
 });
 route('POST', 'admin/team', async (req) => {
   const user = await requireUser(req);
@@ -388,6 +388,7 @@ route('PUT', 'admin/team/:id', async (req, res, { id }) => {
 route('DELETE', 'admin/team/:id', async (req, res, { id }) => {
   const user = await requireUser(req);
   const photos = await query('SELECT image_id FROM gallery_photos WHERE member_id = $1', [id]);
+  await query("DELETE FROM users WHERE member_id = $1 AND role = 'staff'", [id]);
   const old = await one('DELETE FROM team_members WHERE id = $1 RETURNING *', [id]);
   if (!old) fail(404, 'Team member not found.');
   await dropImage(old.image_id);
@@ -396,67 +397,87 @@ route('DELETE', 'admin/team/:id', async (req, res, { id }) => {
   return { ok: true };
 });
 
-// Team gallery: private upload links (no dashboard access) and owner approval
-route('POST', 'admin/team/:id/upload-link', async (req, res, { id }) => {
-  const user = await requireUser(req);
-  const token = randomToken(24);
-  const row = await one('UPDATE team_members SET upload_token_hash = $2 WHERE id = $1 RETURNING name', [id, sha256(token)]);
-  if (!row) fail(404, 'Team member not found.');
-  await log(user, req, 'Made photo upload link', row.name);
-  return { link: `${siteOrigin(req)}/upload?k=${token}` };
-});
-route('DELETE', 'admin/team/:id/upload-link', async (req, res, { id }) => {
-  const user = await requireUser(req);
-  const row = await one('UPDATE team_members SET upload_token_hash = NULL WHERE id = $1 RETURNING name', [id]);
-  if (!row) fail(404, 'Team member not found.');
-  await log(user, req, 'Turned off photo upload link', row.name);
-  return { ok: true };
-});
-route('GET', 'admin/gallery', async (req) => {
-  await requireUser(req);
-  const rows = await query(`SELECT g.id, g.image_id, g.caption, g.status, g.created_at, t.name FROM gallery_photos g
-    JOIN team_members t ON t.id = g.member_id ORDER BY (g.status = 'pending') DESC, g.created_at DESC LIMIT 300`);
-  return rows.map((g) => ({ id: g.id, image: `/api/image/${g.image_id}`, caption: g.caption, status: g.status, by: g.name, created_at: g.created_at }));
-});
-route('PUT', 'admin/gallery/:id', async (req, res, { id }) => {
+// Team logins: owner gives a team member a limited login (own photo, own password, gallery only)
+route('POST', 'admin/team/:id/login', async (req, res, { id }) => {
   const user = await requireUser(req);
   const b = await readBody(req);
-  const status = b.approved ? 'approved' : 'pending';
-  const row = await one(`UPDATE gallery_photos g SET status = $2 FROM team_members t
-    WHERE g.id = $1 AND t.id = g.member_id RETURNING t.name`, [id, status]);
-  if (!row) fail(404, 'Photo not found.');
-  await log(user, req, status === 'approved' ? 'Approved gallery photo' : 'Hid gallery photo', `From ${row.name}`);
-  return { ok: true };
-});
-route('DELETE', 'admin/gallery/:id', async (req, res, { id }) => {
-  const user = await requireUser(req);
-  const row = await one('DELETE FROM gallery_photos WHERE id = $1 RETURNING image_id', [id]);
-  if (!row) fail(404, 'Photo not found.');
-  await dropImage(row.image_id);
-  await log(user, req, 'Deleted gallery photo');
-  return { ok: true };
+  const email = str(b.email, 200).toLowerCase();
+  if (!isEmail(email)) fail(400, 'Please enter a valid email address.');
+  const member = await one('SELECT id, name FROM team_members WHERE id = $1', [id]);
+  if (!member) fail(404, 'Team member not found.');
+  if (await one('SELECT 1 FROM users WHERE member_id = $1', [id])) fail(400, `${member.name} already has a login.`);
+  if (await one('SELECT 1 FROM users WHERE lower(email) = $1', [email])) fail(400, 'That email is already used by another login.');
+  const row = await one(
+    "INSERT INTO users (email, name, role, status, member_id) VALUES ($1, $2, 'staff', 'invited', $3) RETURNING id",
+    [email, member.name, member.id],
+  );
+  const token = await createLinkToken(row.id, 'invite', 72);
+  const link = `${siteOrigin(req)}/admin/account.html?token=${token}`;
+  const mail = await sendMail({
+    to: email,
+    subject: `${user.name} added you to the CodeNoJutsu team`,
+    text: `Open this link within 3 days to set your password:\n${link}`,
+    html: `<p style="font:15px/1.6 sans-serif">${escapeHtml(user.name)} added you to the CodeNoJutsu team. You can update your photo and post to the team gallery.</p>
+           <p><a href="${link}">Set your password</a> (link works for 3 days)</p>`,
+  });
+  await log(user, req, 'Gave team login', `${member.name} <${email}>`);
+  return { ok: true, link, emailed: mail.sent };
 });
 
-async function uploader(key) {
-  const k = str(key, 100);
-  if (k.length < 20) fail(404, 'This upload link is not valid. Ask Felix for a new one.');
-  const m = await one('SELECT id, name FROM team_members WHERE upload_token_hash = $1', [sha256(k)]);
-  if (!m) fail(404, 'This upload link is not valid any more. Ask Felix for a new one.');
+// Team member's own profile (staff)
+async function myMember(user) {
+  if (user.role !== 'staff') fail(403, 'This is only for team members.');
+  const m = await one('SELECT t.* FROM team_members t JOIN users u ON u.member_id = t.id WHERE u.id = $1', [user.id]);
+  if (!m) fail(404, 'Your team profile was removed. Ask the site owner.');
   return m;
 }
-route('GET', 'upload/info', async (req) => {
-  const m = await uploader(new URL(req.url, 'http://x').searchParams.get('k'));
-  const p = await one("SELECT count(*)::int AS n FROM gallery_photos WHERE member_id = $1 AND status = 'pending'", [m.id]);
-  return { name: m.name, waiting: p.n };
+route('GET', 'me/profile', async (req) => {
+  const user = await requireUser(req, ['staff']);
+  return teamOut(await myMember(user));
 });
-route('POST', 'upload', async (req) => {
+route('POST', 'me/photo', async (req) => {
+  const user = await requireUser(req, ['staff']);
+  const m = await myMember(user);
   const b = await readBody(req);
-  const m = await uploader(b.k);
-  const today = await one("SELECT count(*)::int AS n FROM gallery_photos WHERE member_id = $1 AND created_at > now() - interval '1 day'", [m.id]);
-  if (today.n >= 30) fail(429, 'You have sent a lot of photos today. Please try again tomorrow.');
   const imageId = await saveImage(b.image);
-  await query('INSERT INTO gallery_photos (member_id, image_id, caption, ip) VALUES ($1, $2, $3, $4)', [m.id, imageId, str(b.caption, 200), ip(req)]);
-  await query('INSERT INTO activity (user_name, action, detail, ip) VALUES ($1, $2, $3, $4)', [m.name, 'Sent a gallery photo', 'Waiting for approval', ip(req)]);
+  await query('UPDATE team_members SET image_id = $2 WHERE id = $1', [m.id, imageId]);
+  if (m.image_id) await dropImage(m.image_id);
+  await log(user, req, 'Updated own profile photo');
+  return { image: `/api/image/${imageId}` };
+});
+
+// Team gallery: owner and team members post; owner can delete any, members only their own
+route('GET', 'gallery', async (req) => {
+  const user = await requireUser(req, ['admin', 'staff']);
+  const rows = await query(`SELECT g.id, g.image_id, g.caption, g.user_id, g.created_at, COALESCE(NULLIF(g.by_name, ''), t.name, '') AS by
+    FROM gallery_photos g LEFT JOIN team_members t ON t.id = g.member_id WHERE g.status = 'approved' ORDER BY g.created_at DESC LIMIT 300`);
+  return rows.map((g) => ({
+    id: g.id, image: `/api/image/${g.image_id}`, caption: g.caption, by: g.by, created_at: g.created_at,
+    canDelete: user.role === 'admin' || g.user_id === user.id,
+  }));
+});
+route('POST', 'gallery', async (req) => {
+  const user = await requireUser(req, ['admin', 'staff']);
+  const b = await readBody(req);
+  const recent = await one("SELECT count(*)::int AS n FROM gallery_photos WHERE user_id = $1 AND created_at > now() - interval '1 day'", [user.id]);
+  if (recent.n >= 60) fail(429, 'That is a lot of photos for one day. Please try again tomorrow.');
+  const member = user.role === 'staff' ? await myMember(user) : null;
+  const imageId = await saveImage(b.image);
+  await query(
+    "INSERT INTO gallery_photos (member_id, user_id, by_name, image_id, caption, status, ip) VALUES ($1, $2, $3, $4, $5, 'approved', $6)",
+    [member ? member.id : null, user.id, member ? member.name : user.name, imageId, str(b.caption, 200), ip(req)],
+  );
+  await log(user, req, 'Posted a gallery photo', str(b.caption, 200));
+  return { ok: true };
+});
+route('DELETE', 'gallery/:id', async (req, res, { id }) => {
+  const user = await requireUser(req, ['admin', 'staff']);
+  const row = user.role === 'admin'
+    ? await one('DELETE FROM gallery_photos WHERE id = $1 RETURNING image_id', [id])
+    : await one('DELETE FROM gallery_photos WHERE id = $1 AND user_id = $2 RETURNING image_id', [id, user.id]);
+  if (!row) fail(404, 'Photo not found, or it is not yours to delete.');
+  await dropImage(row.image_id);
+  await log(user, req, 'Deleted a gallery photo');
   return { ok: true };
 });
 
@@ -485,29 +506,6 @@ route('GET', 'admin/users', async (req) => {
   await requireUser(req, ['admin']);
   return query('SELECT id, email, name, role, status, last_login, created_at FROM users ORDER BY role, created_at');
 });
-route('POST', 'admin/users', async (req) => {
-  await requireUser(req, ['admin']);
-  fail(410, 'Dashboard access for other people is switched off. Use a team photo upload link instead.');
-  const user = null;
-  const b = await readBody(req);
-  const email = str(b.email, 200).toLowerCase();
-  const name = str(b.name, 100);
-  if (!name) fail(400, 'Please enter their name.');
-  if (!isEmail(email)) fail(400, 'Please enter a valid email address.');
-  if (await one('SELECT 1 FROM users WHERE lower(email) = $1', [email])) fail(400, 'Someone with that email is already on the list.');
-  const row = await one("INSERT INTO users (email, name, role, status) VALUES ($1, $2, 'staff', 'invited') RETURNING id", [email, name]);
-  const token = await createLinkToken(row.id, 'invite', 72);
-  const link = `${siteOrigin(req)}/admin/account.html?token=${token}`;
-  const mail = await sendMail({
-    to: email,
-    subject: `${user.name} invited you to manage the CodeNoJutsu team page`,
-    text: `Open this link within 3 days to set your password:\n${link}`,
-    html: `<p style="font:15px/1.6 sans-serif">${escapeHtml(user.name)} invited you to help manage the CodeNoJutsu team page.</p>
-           <p><a href="${link}">Set your password</a> (link works for 3 days)</p>`,
-  });
-  await log(user, req, 'Invited staff member', `${name} <${email}>`);
-  return { ok: true, link, emailed: mail.sent };
-});
 route('POST', 'admin/users/:id/reset', async (req, res, { id }) => {
   const user = await requireUser(req, ['admin']);
   const target = await one('SELECT * FROM users WHERE id = $1', [id]);
@@ -522,7 +520,7 @@ route('POST', 'admin/users/:id/reset', async (req, res, { id }) => {
     text: `Open this link to set your password:\n${link}`,
     html: `<p style="font:15px/1.6 sans-serif"><a href="${link}">Set your password</a></p>`,
   });
-  await log(user, req, kind === 'invite' ? 'Re-sent invite' : 'Reset staff password', `${target.name} <${target.email}>`);
+  await log(user, req, kind === 'invite' ? 'Re-sent invite' : 'Reset team member password', `${target.name} <${target.email}>`);
   return { ok: true, link, emailed: mail.sent };
 });
 route('POST', 'admin/users/:id/status', async (req, res, { id }) => {
@@ -536,7 +534,7 @@ route('POST', 'admin/users/:id/status', async (req, res, { id }) => {
     [id, status],
   );
   if (!target) fail(404, 'User not found.');
-  await log(user, req, b.disabled ? 'Disabled staff member' : 'Enabled staff member', `${target.name} <${target.email}>`);
+  await log(user, req, b.disabled ? 'Disabled team login' : 'Enabled team login', `${target.name} <${target.email}>`);
   return { ok: true };
 });
 route('DELETE', 'admin/users/:id', async (req, res, { id }) => {
@@ -544,7 +542,7 @@ route('DELETE', 'admin/users/:id', async (req, res, { id }) => {
   if (Number(id) === user.id) fail(400, 'You cannot remove your own account.');
   const target = await one("DELETE FROM users WHERE id = $1 AND role = 'staff' RETURNING name, email", [id]);
   if (!target) fail(404, 'User not found.');
-  await log(user, req, 'Removed staff member', `${target.name} <${target.email}>`);
+  await log(user, req, 'Removed team login', `${target.name} <${target.email}>`);
   return { ok: true };
 });
 
@@ -625,7 +623,7 @@ route('GET', 'admin/overview', async (req) => {
     (SELECT count(*) FROM projects)::int AS projects,
     (SELECT count(*) FROM team_members)::int AS team,
     (SELECT count(*) FROM messages WHERE NOT is_read)::int AS unread,
-    (SELECT count(*) FROM gallery_photos WHERE status = 'pending')::int AS pending`);
+    (SELECT count(*) FROM gallery_photos WHERE status = 'approved')::int AS photos`);
 });
 
 export default async function handler(req, res) {
