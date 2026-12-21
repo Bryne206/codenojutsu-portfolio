@@ -595,3 +595,17 @@ img.fade.ready { opacity: 1; }
   [data-shuriken] .shu-star { display: none; }
   .menu-toggle .k { transition: none; }
 }
+
+/* ---------- Compact "What I do" on phones ---------- */
+@media (max-width: 640px) {
+  #services { padding-top: 64px; padding-bottom: 64px; }
+  #services .section-head { margin-bottom: 28px; gap: 14px; }
+  #services .section-head .eyebrow { margin-bottom: 12px; }
+  #services .h2 { font-size: 32px; line-height: 1.05; }
+  #services .section-head p { font-size: 15px; }
+  #services .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .service { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: rgba(255,255,255,.6); }
+  .service .index-num { margin-bottom: 8px; font-size: 11px; }
+  .service h3 { font-size: 17px; margin-bottom: 6px; line-height: 1.2; }
+  .service p { font-size: 12.5px; line-height: 1.5; }
+}
