@@ -13,4 +13,4 @@ A static site with no build step: open `index.html` in a browser, or deploy the 
 
 ## To fill in
 
-Search `index.html` for `EDIT` to find placeholders: contact email, LinkedIn and X links, and the third project card.
+Search `index.html` for `EDIT` to find placeholders: contact email and the LinkedIn and X links.
