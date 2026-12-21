@@ -453,8 +453,8 @@
     async messages(view) {
       setHead('Messages');
       const [list, settings] = await Promise.all([api('admin/messages'), api('admin/settings')]);
-      const warn = !(settings.resend_key_set && settings.contact_email)
-        ? '<div class="notice">Messages are saved here, but not emailed to you yet. Add your inbox email and Resend key in <a class="linkish" href="#settings">Settings</a>.</div>' : '';
+      const warn = !(settings.gmail_pass_set && settings.gmail_user)
+        ? '<div class="notice">Messages are saved here, but not emailed to you yet. Add your Gmail and app password in <a class="linkish" href="#settings">Settings</a>.</div>' : '';
       view.innerHTML = warn + (list.length ? `<div class="list">${list.map((m) => `
         <details class="msg" data-id="${m.id}"><summary><span class="from${m.is_read ? '' : ' unread'}">${esc(m.name)} · ${esc(m.email)}</span><span class="when">${when(m.created_at)}</span><span class="subj">${esc(m.subject || 'No subject')}${m.emailed ? ' · emailed to you' : ''}</span></summary>
           <div class="body"><p>${esc(m.body)}</p><div class="acts">
@@ -538,18 +538,18 @@
     async settings(view) {
       setHead('Settings');
       const s = await api('admin/settings');
-      view.innerHTML = `<div class="panel"><h2>Contact form email</h2>
-        <p class="sub">Messages from your contact form are always saved under Messages. To also get them by email, create a free account at <a class="linkish" href="https://resend.com" target="_blank" rel="noopener">resend.com</a>, copy an API key and paste it here. Without your own domain, Resend can only send to the email you signed up with, so use that address as your inbox.</p>
+      view.innerHTML = `<div class="panel"><h2>Contact form email (Gmail)</h2>
+        <p class="sub">Messages from your contact form are always saved under Messages. To also get them in your Gmail, turn on 2-Step Verification, then create an app password at <a class="linkish" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> (name it "CodeNoJutsu") and paste the 16 letters here. Your normal Gmail password will not work.</p>
         <form class="form" id="f" novalidate>
-          <div class="field"><label for="contact_email">Inbox email (where messages go)</label><input id="contact_email" name="contact_email" type="email" value="${esc(s.contact_email)}"></div>
-          ${pwField('resend_api_key', `Resend API key ${s.resend_key_set ? '(saved, leave empty to keep it)' : ''}`, 'off')}
-          <div class="field"><label for="mail_from">Send from (optional)</label><input id="mail_from" name="mail_from" placeholder="CodeNoJutsu <onboarding@resend.dev>" value="${esc(s.mail_from)}"><span class="hint">Only change this after you verify your own domain on Resend.</span></div>
+          <div class="field"><label for="gmail_user">Gmail address (sends the emails)</label><input id="gmail_user" name="gmail_user" type="email" autocomplete="email" placeholder="you@gmail.com" value="${esc(s.gmail_user)}"></div>
+          ${pwField('gmail_app_password', `Gmail app password ${s.gmail_pass_set ? '(saved, leave empty to keep it)' : ''}`, 'off', '16 letters, spaces are fine.')}
+          <div class="field"><label for="contact_email">Send messages to (optional)</label><input id="contact_email" name="contact_email" type="email" placeholder="Same as your Gmail" value="${esc(s.contact_email)}"></div>
           <div class="form-error" role="alert"></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-dark" type="submit">Save</button><button class="btn btn-ghost" type="button" id="test">Send Test Email</button></div>
         </form></div>
         <div class="panel"><h2>Recovery code</h2><p class="sub">If you forget your password, your recovery code lets you reset it from the sign-in page. Making a new one cancels the old one.</p>
           <button type="button" class="btn btn-ghost" id="newcode">Make New Recovery Code</button></div>`;
-      $('#resend_api_key').required = false;
+      $('#gmail_app_password').required = false;
       bindForm($('#f'), async (d) => {
         await api('admin/settings', { method: 'PUT', body: d });
         toast('Settings saved');

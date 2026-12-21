@@ -5,9 +5,12 @@
   "scripts": {
     "dev": "node dev-server.mjs"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "nodemailer": "^6.10.1",
     "pg": "^8.13.1"
   }
 }

@@ -21,7 +21,7 @@ Open it by tapping the logo in the footer **five times**, or go to `/admin/`.
 
 ## Contact form email
 
-Messages are always saved in the dashboard under *Messages*. To also receive them by email, add a [Resend](https://resend.com) API key and your inbox email in *Settings*.
+Messages are always saved in the dashboard under *Messages*. To also receive them in Gmail, create a [Gmail app password](https://myaccount.google.com/apppasswords) (needs 2-Step Verification) and enter your Gmail address and the app password in *Settings*.
 
 ## Running it
 
@@ -31,7 +31,7 @@ Environment variables (set in Vercel):
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Neon Postgres connection string |
 | `SESSION_SECRET` | no | Signs login cookies. If unset, one is generated and stored in the database |
-| `RESEND_API_KEY`, `CONTACT_EMAIL`, `MAIL_FROM` | no | Override the email settings from the dashboard |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `CONTACT_EMAIL` | no | Override the email settings from the dashboard |
 | `SITE_URL` | no | Public URL used in invite and reset links |
 
 Database: run `db/schema.sql` then `db/seed.sql` on a new database.

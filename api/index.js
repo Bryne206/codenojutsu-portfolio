@@ -229,7 +229,7 @@ route('POST', 'auth/forgot', async (req) => {
   const email = str(b.email, 200);
   const user = await one("SELECT * FROM users WHERE lower(email) = lower($1) AND status = 'active'", [email]);
   const cfg = await mailConfig();
-  if (user && cfg.apiKey) {
+  if (user && cfg.canSend) {
     const token = await createLinkToken(user.id, 'reset', 1);
     const link = `${siteOrigin(req)}/admin/account.html?token=${token}`;
     await sendMail({
@@ -241,7 +241,7 @@ route('POST', 'auth/forgot', async (req) => {
     });
     await log(user, req, 'Requested password reset email');
   }
-  return { ok: true, emailReady: Boolean(cfg.apiKey) };
+  return { ok: true, emailReady: cfg.canSend };
 });
 
 route('POST', 'auth/recover', async (req, res) => {
@@ -502,27 +502,32 @@ route('GET', 'admin/settings', async (req) => {
   await requireUser(req, ['admin']);
   return {
     contact_email: (await getSetting('contact_email')) || '',
-    mail_from: (await getSetting('mail_from')) || '',
-    resend_key_set: Boolean(process.env.RESEND_API_KEY || (await getSetting('resend_api_key'))),
+    gmail_user: process.env.GMAIL_USER || (await getSetting('gmail_user')) || '',
+    gmail_pass_set: Boolean(process.env.GMAIL_APP_PASSWORD || (await getSetting('gmail_app_password'))),
   };
 });
 route('PUT', 'admin/settings', async (req) => {
   const user = await requireUser(req, ['admin']);
   const b = await readBody(req);
-  const email = str(b.contact_email, 200);
-  if (email && !isEmail(email)) fail(400, 'Inbox email is not valid.');
-  if (email) await setSetting('contact_email', email); else await deleteSetting('contact_email');
-  const from = str(b.mail_from, 200);
-  if (from) await setSetting('mail_from', from); else await deleteSetting('mail_from');
-  if (b.resend_api_key) await setSetting('resend_api_key', str(b.resend_api_key, 200));
-  if (b.clear_resend_key) await deleteSetting('resend_api_key');
+  const gmail = str(b.gmail_user, 200);
+  if (gmail && !isEmail(gmail)) fail(400, 'Gmail address is not valid.');
+  const inbox = str(b.contact_email, 200);
+  if (inbox && !isEmail(inbox)) fail(400, 'Inbox email is not valid.');
+  if (gmail) await setSetting('gmail_user', gmail); else await deleteSetting('gmail_user');
+  if (inbox) await setSetting('contact_email', inbox); else await deleteSetting('contact_email');
+  const pass = str(b.gmail_app_password, 100).replace(/\s+/g, '');
+  if (pass) {
+    if (!/^[a-z]{16}$/i.test(pass)) fail(400, 'A Gmail app password is 16 letters. Copy it from your Google account.');
+    await setSetting('gmail_app_password', pass);
+  }
+  if (b.clear_gmail_password) await deleteSetting('gmail_app_password');
   await log(user, req, 'Updated email settings');
   return { ok: true };
 });
 route('POST', 'admin/settings/test-email', async (req) => {
   const user = await requireUser(req, ['admin']);
   const cfg = await mailConfig();
-  if (!cfg.ready) fail(400, 'Add your inbox email and Resend API key first.');
+  if (!cfg.ready) fail(400, 'Add your Gmail address and app password first.');
   const r = await sendMail({ to: cfg.to, subject: 'CodeNoJutsu test email', text: 'Your contact form email is working.' });
   if (!r.sent) fail(502, r.reason);
   await log(user, req, 'Sent test email');
@@ -562,6 +567,7 @@ export default async function handler(req, res) {
   } catch (err) {
     if (err instanceof HttpError) return send(res, err.status, { error: err.message });
     console.error(err);
+    if (/DATABASE_URL is not set/.test(err.message)) return send(res, 503, { error: 'The database is not connected yet (DATABASE_URL is missing on the server).' });
     return send(res, 500, { error: 'Something went wrong on our side. Please try again.' });
   }
 }
