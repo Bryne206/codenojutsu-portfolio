@@ -115,15 +115,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 @keyframes ping { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 
-.menu-toggle { display: none; width: 40px; height: 40px; position: relative; }
-.menu-toggle span {
-  position: absolute; left: 10px; right: 10px; height: 1.5px; background: var(--ink);
-  transition: transform .3s var(--ease), top .3s var(--ease);
-}
-.menu-toggle span:first-child { top: 16px; }
-.menu-toggle span:last-child { top: 23px; }
-.menu-open .menu-toggle span:first-child { top: 19.5px; transform: rotate(45deg); }
-.menu-open .menu-toggle span:last-child { top: 19.5px; transform: rotate(-45deg); }
+.menu-toggle { display: none; width: 44px; height: 44px; position: relative; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.menu-toggle svg { width: 30px; height: 30px; margin: 7px; overflow: visible; }
+.menu-toggle .k { transform-origin: 12px 12px; transition: transform .55s cubic-bezier(.5, -0.35, .25, 1.35); }
+.menu-toggle .blade, .menu-toggle .grip { fill: currentColor; }
+.menu-toggle .ring { fill: none; stroke: currentColor; stroke-width: 1.2; }
+/* Closed: two kunai lying flat, pointing opposite ways, read as a menu icon */
+.menu-toggle .k1 { transform: translateY(-3.6px) rotate(0deg) translateX(0); }
+.menu-toggle .k2 { transform: translateY(3.6px) rotate(180deg) translateX(0); }
+/* Open: they spin into a crossed pair */
+.menu-open .menu-toggle .k1 { transform: translateY(-2px) rotate(-45deg) translateX(-3px); }
+.menu-open .menu-toggle .k2 { transform: translateY(-2px) rotate(225deg) translateX(-3px); }
+.menu-toggle:active svg { transform: scale(.92); }
 
 /* ---------- sections ---------- */
 section { padding: clamp(96px, 12vw, 160px) var(--pad-x); }
@@ -564,3 +567,31 @@ details p { padding: 0 48px 30px 0; font-size: 15px; line-height: 1.75; color: v
 .shot img, .member .photo img, .portrait img { background: var(--gray); }
 img.fade { opacity: 0; transition: opacity .5s var(--ease); }
 img.fade.ready { opacity: 1; }
+
+/* ======================================================
+   Shuriken reveal: a spinning star flies across headings and uncovers them
+   ====================================================== */
+[data-shuriken] { position: relative; }
+[data-shuriken][data-reveal] { opacity: 1; transform: none; transition: none; }
+[data-shuriken] .shu-text { display: block; clip-path: inset(-0.2em 100% -0.2em 0); }
+[data-shuriken] .shu-star {
+  position: absolute; top: 50%; left: 0; width: .62em; height: .62em; max-width: 46px; max-height: 46px; min-width: 18px; min-height: 18px;
+  margin: -.31em 0 0 -.31em; opacity: 0; pointer-events: none; color: var(--ink);
+}
+[data-shuriken] .shu-star svg { width: 100%; height: 100%; display: block; }
+[data-shuriken].in .shu-text { animation: shu-wipe .9s cubic-bezier(.55, .1, .25, 1) forwards; }
+[data-shuriken].in .shu-star { animation: shu-fly .9s cubic-bezier(.55, .1, .25, 1) forwards; }
+[data-shuriken].in .shu-star svg { animation: shu-spin .3s linear infinite; }
+.bg-dark [data-shuriken] .shu-star, .site-footer [data-shuriken] .shu-star { color: var(--white); }
+@keyframes shu-wipe { to { clip-path: inset(-0.2em -2% -0.2em 0); } }
+@keyframes shu-fly {
+  0% { left: 0; opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+@keyframes shu-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-shuriken] .shu-text { clip-path: none; animation: none !important; }
+  [data-shuriken] .shu-star { display: none; }
+  .menu-toggle .k { transition: none; }
+}

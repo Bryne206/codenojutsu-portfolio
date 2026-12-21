@@ -38,6 +38,7 @@
     toggle.addEventListener('click', () => {
       const open = document.body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
     $$('.nav a').forEach((a) => a.addEventListener('click', () => {
       document.body.classList.remove('menu-open');
@@ -47,11 +48,27 @@
 
   // ---------- Scroll reveal ----------
   const reveal = new IntersectionObserver((entries) => {
+    // Hold reveals while the loading screen is up, so the animations play when people can see them.
+    if (document.documentElement.classList.contains('show-loader')) return;
     entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add('in'); reveal.unobserve(e.target); }
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-  const observeReveals = (root = document) => $$('[data-reveal]:not(.in)', root).forEach((el) => reveal.observe(el));
+  // Headings get a shuriken that flies across and uncovers the text.
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 0 L14.6 9.4 L24 12 L14.6 14.6 L12 24 L9.4 14.6 L0 12 L9.4 9.4 Z M12 10.2 A1.8 1.8 0 1 0 12 13.8 A1.8 1.8 0 1 0 12 10.2 Z"/></svg>';
+  const HEADINGS = '.hero h1, .page-head h1, .section-head h2, .feature h2, .cta h2, .about-intro h1, .split h2, .faq .section-head h2';
+  function armShuriken(root = document) {
+    $$(HEADINGS, root).forEach((h) => {
+      if (h.dataset.shuriken !== undefined) return;
+      h.dataset.shuriken = '';
+      if (!h.hasAttribute('data-reveal')) h.setAttribute('data-reveal', '');
+      h.innerHTML = `<span class="shu-text">${h.innerHTML}</span><span class="shu-star">${STAR}</span>`;
+    });
+  }
+  const observeReveals = (root = document) => {
+    armShuriken(root);
+    $$('[data-reveal]:not(.in)', root).forEach((el) => reveal.observe(el));
+  };
   function revealVisible() {
     $$('[data-reveal]:not(.in)').forEach((el) => {
       const r = el.getBoundingClientRect();
