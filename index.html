@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeNoJutsu | Felix, Full-Stack Developer</title>
+  <meta name="claude:search" content="A personal developer portfolio website for the CodeNoJutsu brand. Visitors read about web development services, browse featured e-commerce projects, see the tech stack and get in touch. Minimal monochrome design with large Geist headings, light gray bands and a dark footer, in the style of a modern agency site.">
+  <meta name="description" content="CodeNoJutsu is the studio of Felix, a full-stack developer building fast websites, online stores and web apps that work.">
+  <meta property="og:title" content="CodeNoJutsu | Felix, Full-Stack Developer">
+  <meta property="og:description" content="Websites, online stores and web apps, built with ninja precision.">
+  <meta property="og:image" content="assets/logo-dark.png">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header" id="top">
+    <a href="#top" class="brand" aria-label="CodeNoJutsu home">
+      <img src="assets/logo-dark.png" alt="CodeNoJutsu logo">
+      <span class="brand-name">CodeNoJutsu<small>by Felix</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#top" class="active">Home</a>
+      <a href="#services">Services</a>
+      <a href="#work">Work</a>
+      <a href="#process">Process</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a href="#contact" class="status-pill"><span class="dot"></span>Open for projects ↗</a>
+    <button class="menu-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"><canvas id="net"></canvas></div>
+      <div class="hero-inner">
+        <p class="eyebrow" data-reveal>Felix &nbsp;·&nbsp; Full-stack developer &nbsp;·&nbsp; Ghana</p>
+        <h1 class="display" data-reveal data-reveal-delay="1">Code, crafted with<br><span class="soft">ninja</span> precision.</h1>
+        <p class="lead" data-reveal data-reveal-delay="2">
+          I'm Felix, the developer behind CodeNoJutsu. I design and build fast websites, online stores
+          and web apps with mobile money, card payments and WhatsApp built in, so businesses can sell
+          and serve customers online without the headache.
+        </p>
+        <div class="hero-actions" data-reveal data-reveal-delay="3">
+          <a href="#contact" class="btn btn-dark">Start a Project</a>
+          <a href="#work" class="btn btn-ghost">See My Work</a>
+        </div>
+      </div>
+      <div class="glance" data-reveal>
+        <div><p class="eyebrow">Focus</p><strong>Websites · E-commerce · Web apps</strong></div>
+        <div><p class="eyebrow">Stack</p><strong>Next.js · React · Supabase</strong></div>
+        <div><p class="eyebrow">Where I work</p><strong>Ghana &amp; remote, worldwide</strong></div>
+      </div>
+    </section>
+
+    <!-- ================= WHAT I DO ================= -->
+    <section class="bg-gray" id="services">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-reveal>What I Do</p>
+            <h2 class="h2" data-reveal>Software that does<br>its job, quietly.</h2>
+          </div>
+          <p class="muted" data-reveal>From the first sketch to launch day, I handle the design, the code and the deployment, then stay around to keep things running.</p>
+        </div>
+        <div class="grid-4">
+          <article class="service" data-reveal>
+            <p class="index-num">01</p>
+            <h3 class="h3">Websites.</h3>
+            <p>Fast, responsive sites for brands and businesses, built to load quickly on any phone and rank well on Google.</p>
+          </article>
+          <article class="service" data-reveal data-reveal-delay="1">
+            <p class="index-num">02</p>
+            <h3 class="h3">Online Stores.</h3>
+            <p>Shops with carts, order tracking and checkout through mobile money, card or cash on delivery.</p>
+          </article>
+          <article class="service" data-reveal data-reveal-delay="2">
+            <p class="index-num">03</p>
+            <h3 class="h3">Web Apps.</h3>
+            <p>Dashboards, booking tools and custom business software with accounts, databases and admin panels.</p>
+          </article>
+          <article class="service" data-reveal data-reveal-delay="3">
+            <p class="index-num">04</p>
+            <h3 class="h3">Care &amp; Hosting.</h3>
+            <p>Deployment, domains, updates and fixes after launch, so your site keeps working long after we ship.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WORK ================= -->
+    <section id="work">
+      <div class="container">
+        <div class="feature">
+          <div>
+            <p class="eyebrow" data-reveal>Featured Project &nbsp;·&nbsp; E-commerce</p>
+            <h2 class="h2" data-reveal>Felduf Pharmacy.</h2>
+            <p class="lead" data-reveal>
+              A full online pharmacy for a shop in Offinso-Boamang. Customers browse medicines and
+              medical equipment by category, pay with mobile money or card, send prescriptions and
+              track their delivery, all from their phone.
+            </p>
+            <div class="specs" data-reveal>
+              <div class="spec"><span>Payments</span><span>Mobile money, card and cash on delivery</span></div>
+              <div class="spec"><span>Features</span><span>Prescriptions, quotes and order tracking</span></div>
+              <div class="spec"><span>Built with</span><span>Next.js · React · Paystack</span></div>
+            </div>
+            <div class="feature-actions" data-reveal>
+              <a href="https://felduf-pharmacy.vercel.app" target="_blank" rel="noopener" class="btn btn-dark">Visit Live Site</a>
+              <a href="#contact" class="text-link">Build something similar <span class="arrow">↗</span></a>
+            </div>
+          </div>
+          <a href="https://felduf-pharmacy.vercel.app" target="_blank" rel="noopener" class="shot" data-reveal data-reveal-delay="1">
+            <div class="shot-bar"><i></i><i></i><i></i><em>felduf-pharmacy.vercel.app</em></div>
+            <img src="assets/felduf.jpg" alt="Felduf Pharmacy homepage" loading="lazy">
+          </a>
+        </div>
+
+        <div class="cards">
+          <article class="card" data-reveal>
+            <a href="https://wearjesu.netlify.app" target="_blank" rel="noopener" class="shot">
+              <div class="shot-bar"><i></i><i></i><i></i><em>wearjesu.netlify.app</em></div>
+              <img src="assets/wearjesu.jpg" alt="Wear Jesu homepage" loading="lazy">
+            </a>
+            <p class="eyebrow">Fashion Store</p>
+            <h3>Wear Jesu.</h3>
+            <p>An online store for a faith-inspired clothing brand made in Ghana. Shoppers pay with mobile money and confirm orders on WhatsApp.</p>
+            <div class="tags"><span class="tag">Next.js</span><span class="tag">E-commerce</span><span class="tag">Mobile money</span></div>
+            <a href="https://wearjesu.netlify.app" target="_blank" rel="noopener" class="text-link">View project <span class="arrow">↗</span></a>
+          </article>
+
+          <!-- EDIT: replace this card with your next project (image, title, text, tags, link) -->
+          <article class="card" data-reveal data-reveal-delay="1">
+            <div class="card-placeholder">Your next project</div>
+            <p class="eyebrow">Coming Soon</p>
+            <h3>Next Project.</h3>
+            <p>Another build is on the way. Got an idea that should sit here? Let's make it the next one.</p>
+            <div class="tags"><span class="tag">Your idea</span><span class="tag">Built right</span></div>
+            <a href="#contact" class="text-link">Start a project <span class="arrow">↗</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STACK ================= -->
+    <section class="stack bg-gray-soft">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-reveal>Tools of the Trade</p>
+          <h2 class="h2" data-reveal>My stack.</h2>
+        </div>
+        <p class="muted" data-reveal>Modern, proven tools picked for speed, reliability and easy hand-over.</p>
+      </div>
+      <div class="marquee" aria-label="Technologies">
+        <div class="marquee-track">
+          <span class="chip">Next.js <small>Framework</small></span>
+          <span class="chip">React <small>UI</small></span>
+          <span class="chip">TypeScript <small>Language</small></span>
+          <span class="chip">JavaScript <small>Language</small></span>
+          <span class="chip">Tailwind CSS <small>Styling</small></span>
+          <span class="chip">Supabase <small>Backend</small></span>
+        </div>
+      </div>
+      <div class="marquee reverse" aria-hidden="true">
+        <div class="marquee-track">
+          <span class="chip">Node.js <small>Runtime</small></span>
+          <span class="chip">PostgreSQL <small>Database</small></span>
+          <span class="chip">Paystack <small>Payments</small></span>
+          <span class="chip">Vercel <small>Hosting</small></span>
+          <span class="chip">Netlify <small>Hosting</small></span>
+          <span class="chip">Git &amp; GitHub <small>Workflow</small></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PROCESS ================= -->
+    <section id="process">
+      <div class="container process">
+        <div>
+          <p class="eyebrow" data-reveal>How I Work</p>
+          <h2 class="h2" data-reveal>Four moves.<br>No wasted ones.</h2>
+          <p class="lead" data-reveal>A clear path from idea to launch, with updates at every step so you always know where things stand.</p>
+        </div>
+        <div class="steps">
+          <div class="step" data-reveal><p class="index-num">01</p><div><h3 class="h3">Discover.</h3><p>We talk through your business, your customers and what the site has to do. I come back with a plan, a timeline and a clear price.</p></div></div>
+          <div class="step" data-reveal><p class="index-num">02</p><div><h3 class="h3">Design.</h3><p>Layouts and a clickable preview before any heavy coding, so you can shape it early while changes are cheap.</p></div></div>
+          <div class="step" data-reveal><p class="index-num">03</p><div><h3 class="h3">Build.</h3><p>Clean, tested code with payments, accounts and admin tools wired in. You get a live link to follow progress.</p></div></div>
+          <div class="step" data-reveal><p class="index-num">04</p><div><h3 class="h3">Launch &amp; Support.</h3><p>Domain, hosting and go-live handled for you, plus a support window for fixes and tweaks once real customers arrive.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FAQ ================= -->
+    <section class="bg-gray-soft">
+      <div class="faq">
+        <div class="section-head">
+          <p class="eyebrow" data-reveal>Questions</p>
+          <h2 class="h2" data-reveal>Frequently asked.</h2>
+        </div>
+        <details data-reveal>
+          <summary>What is CodeNoJutsu?<span class="plus"></span></summary>
+          <p>CodeNoJutsu is my personal developer brand. It's where I, Felix, build websites, online stores and web apps for businesses, brands and individuals.</p>
+        </details>
+        <details data-reveal>
+          <summary>Can you add mobile money payments to my site?<span class="plus"></span></summary>
+          <p>Yes. I set up checkout with mobile money and card through providers like Paystack, and can add cash on delivery or WhatsApp order confirmation too.</p>
+        </details>
+        <details data-reveal>
+          <summary>How long does a project take?<span class="plus"></span></summary>
+          <p>A simple website usually takes one to two weeks. Online stores and custom web apps take longer depending on features. You'll get a timeline before we start.</p>
+        </details>
+        <details data-reveal>
+          <summary>Do you work with clients outside Ghana?<span class="plus"></span></summary>
+          <p>Yes. I work remotely with clients anywhere, keeping in touch over WhatsApp, email or video calls.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="bg-gray cta" id="contact">
+      <img src="assets/logo-dark.png" alt="" data-reveal>
+      <p class="eyebrow" data-reveal>Get in Touch</p>
+      <h2 class="display" data-reveal>Let's build it right.</h2>
+      <p class="lead" data-reveal>Have a website, store or app in mind? Send me a message and I'll get back to you within a day.</p>
+      <div class="hero-actions" data-reveal>
+        <!-- EDIT: put your real email address and WhatsApp number in these two links -->
+        <a href="mailto:hello@codenojutsu.com" class="btn btn-dark">Send a Message</a>
+        <a href="https://github.com/Bryne206" target="_blank" rel="noopener" class="btn btn-ghost">View GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#top" class="brand">
+          <img src="assets/logo-light.png" alt="CodeNoJutsu logo">
+          <span class="brand-name">CodeNoJutsu<small>by Felix</small></span>
+        </a>
+        <p>Websites, online stores and web apps, crafted with ninja precision.</p>
+        <div class="socials">
+          <a href="https://github.com/Bryne206" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
+          <!-- EDIT: replace # with your LinkedIn and X / Instagram links -->
+          <a href="#" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11.5H3V9.75Zm6.5 0h3.83v1.57h.05c.53-1.01 1.84-2.07 3.79-2.07 4.05 0 4.8 2.67 4.8 6.13v5.87h-4v-5.2c0-1.24-.02-2.84-1.73-2.84-1.73 0-2 1.35-2 2.75v5.29h-4V9.75Z"/></svg></a>
+          <a href="#" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.36 5.77L17.75 3Zm-1.08 16.2h1.7L7.4 4.73H5.58L16.67 19.2Z"/></svg></a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Services</h4>
+        <a href="#services">Websites</a>
+        <a href="#services">Online Stores</a>
+        <a href="#services">Web Apps</a>
+        <a href="#services">Care &amp; Hosting</a>
+      </div>
+      <div class="footer-col">
+        <h4>Work</h4>
+        <a href="https://felduf-pharmacy.vercel.app" target="_blank" rel="noopener">Felduf Pharmacy</a>
+        <a href="https://wearjesu.netlify.app" target="_blank" rel="noopener">Wear Jesu</a>
+        <a href="#process">Process</a>
+      </div>
+      <div class="footer-col">
+        <h4>CodeNoJutsu</h4>
+        <a href="#top">About</a>
+        <a href="#contact">Contact</a>
+        <a href="https://github.com/Bryne206" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> CodeNoJutsu. All rights reserved.</span>
+      <span>Designed &amp; built by Felix</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
