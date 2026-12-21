@@ -198,7 +198,7 @@
 
   const hostOf = (u) => { try { return new URL(u).host; } catch (e) { return ''; } };
   // Bundled screenshots ship as small WebP files.
-  const img = (src) => (src && /^\/assets\/.+\.jpg$/.test(src) ? src.replace(/\.jpg$/, '.webp') : src);
+  const img = (src) => src; // original JPG screenshots, full quality
 
   const shot = (p, cls = 'shot') => {
     const src = safeUrl(img(p.image));
