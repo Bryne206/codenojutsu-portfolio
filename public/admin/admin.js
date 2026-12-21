@@ -314,6 +314,7 @@
         <div class="side-foot"><strong>${esc(state.user.name)}</strong><span>${esc(state.user.email)} · ${state.user.role === 'admin' ? 'Owner' : 'Staff'}</span>
           <a class="side-btn" href="/" target="_blank" rel="noopener">View site</a><button type="button" class="side-btn" id="logout">Sign out</button></div>
       </aside>
+      <div class="side-scrim" id="scrim" aria-hidden="true"></div>
       <div class="main">
         <div class="topbar">
           <button type="button" class="menu-btn" id="menu" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -325,6 +326,8 @@
     </div>`;
     $('#logout').addEventListener('click', async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); state.user = null; renderAuth('login', { notice: 'You have signed out.' }); });
     $('#menu').addEventListener('click', () => $('#side').classList.toggle('open'));
+    $('#scrim').addEventListener('click', () => $('#side').classList.remove('open'));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#side')?.classList.remove('open'); });
     $('#side').addEventListener('click', (e) => { if (e.target.closest('a[data-view]')) $('#side').classList.remove('open'); });
   }
 
