@@ -452,21 +452,25 @@
       setHead('Team Gallery', '<label class="btn btn-dark" style="cursor:pointer">Post Photos<input type="file" accept="image/*" multiple id="g-file" hidden></label>');
       const photos = await api('gallery');
       view.innerHTML = `<p class="sub" style="color:var(--ink-65);margin-bottom:18px;font-size:14px">Photos here show in the Team Gallery under the team on the <a class="linkish" href="/team" target="_blank">Team page</a>. ${state.user.role === 'admin' ? 'You can delete any photo.' : 'You can delete the photos you posted.'}</p>
-        <div class="field" style="max-width:420px;margin-bottom:20px"><label for="g-cap">Caption for your next photos (optional)</label><input id="g-cap" maxlength="200" placeholder="Where or what is this?"></div>
+        <div class="row" style="max-width:640px;margin-bottom:20px">
+          <div class="field"><label for="g-person">Who's in the photo (shown in colour)</label><input id="g-person" maxlength="80" placeholder="Mr Sammy"></div>
+          <div class="field"><label for="g-cap">Caption (optional)</label><input id="g-cap" maxlength="200" placeholder="Our Esteemed PRO"></div>
+        </div>
         ${photos.length ? `<div class="gal-admin">${photos.map((p) => `
           <figure class="gal-item"><img src="${esc(p.image)}" alt="" loading="lazy">
-            <figcaption><b>${esc(p.by)}</b>${p.caption ? ` · ${esc(p.caption)}` : ''}<span>${when(p.created_at)}</span></figcaption>
-            ${p.canDelete ? `<div class="acts"><button type="button" class="mini danger" data-pdel="${p.id}">Delete</button></div>` : ''}
+            <figcaption>${p.person ? `<b>${esc(p.person)}</b> ` : ''}${esc(p.caption)}<span>Posted by ${esc(p.by)} · ${when(p.created_at)}</span></figcaption>
+            ${p.canDelete ? `<div class="acts"><button type="button" class="mini" data-pedit="${p.id}">Edit</button><button type="button" class="mini danger" data-pdel="${p.id}">Delete</button></div>` : ''}
           </figure>`).join('')}</div>` : '<div class="empty">No photos yet. Tap Post Photos to add the first one.</div>'}`;
       $('#g-file').addEventListener('change', async (e) => {
         const files = [...e.target.files].slice(0, 10);
         if (!files.length) return;
         const caption = $('#g-cap').value;
+        const person = $('#g-person').value;
         let n = 0;
         try {
           for (const f of files) {
             toast(`Posting ${n + 1} of ${files.length}…`);
-            await api('gallery', { method: 'POST', body: { image: await readImage(f, 1600), caption } });
+            await api('gallery', { method: 'POST', body: { image: await readImage(f, 1600), caption, person } });
             n += 1;
           }
           toast(n === 1 ? 'Photo posted' : `${n} photos posted`);
@@ -474,6 +478,21 @@
         route();
       });
       view.onclick = async (e) => {
+        const ed = e.target.closest('[data-pedit]');
+        if (ed) {
+          const ph = photos.find((x) => String(x.id) === ed.dataset.pedit);
+          const dr = drawer('Edit photo', `<form class="form" id="pe" novalidate>
+              <img src="${esc(ph.image)}" alt="" style="width:100%;max-height:260px;object-fit:contain;background:var(--gray);border-radius:8px;margin-bottom:18px">
+              <div class="field"><label for="pe-person">Who's in the photo (shown in colour)</label><input id="pe-person" name="person" maxlength="80" value="${esc(ph.person)}"></div>
+              <div class="field"><label for="pe-cap">Caption</label><input id="pe-cap" name="caption" maxlength="200" value="${esc(ph.caption)}"></div>
+              <div class="form-error" role="alert"></div>
+              <button class="btn btn-dark" type="submit">Save</button></form>`);
+          bindForm($('#pe', dr.el), async (f) => {
+            await api(`gallery/${ph.id}`, { method: 'PUT', body: f });
+            dr.close(); toast('Photo updated'); route();
+          });
+          return;
+        }
         const d = e.target.closest('[data-pdel]');
         if (d && await confirmBox('Delete this photo?', 'It is removed from the Team page. This cannot be undone.')) {
           await api(`gallery/${d.dataset.pdel}`, { method: 'DELETE' }).then(() => { toast('Photo deleted'); route(); }).catch((ex) => toast(ex.message, true));

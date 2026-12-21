@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
-  <script>try{var t=+localStorage.getItem('cnj-seen')||0;if(Date.now()-t>18e5){document.documentElement.classList.add('show-loader');localStorage.setItem('cnj-seen',Date.now());setTimeout(function(){document.documentElement.classList.remove('show-loader');var l=document.getElementById('loader');if(l)l.classList.add('done')},7000)}}catch(e){}</script>
+  <script>try{var t=+localStorage.getItem('cnj-seen')||0,app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(app&&Date.now()-t>18e5){document.documentElement.classList.add('show-loader');localStorage.setItem('cnj-seen',Date.now());setTimeout(function(){document.documentElement.classList.remove('show-loader');var l=document.getElementById('loader');if(l)l.classList.add('done')},7000)}}catch(e){}</script>
 </head>
 <body data-page="work">
   <div class="loader" id="loader" aria-hidden="true">

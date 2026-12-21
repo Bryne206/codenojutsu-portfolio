@@ -105,3 +105,6 @@ ALTER TABLE gallery_photos ALTER COLUMN member_id DROP NOT NULL;
 ALTER TABLE gallery_photos ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE gallery_photos ADD COLUMN IF NOT EXISTS by_name TEXT NOT NULL DEFAULT '';
 ALTER TABLE gallery_photos ALTER COLUMN status SET DEFAULT 'approved';
+
+-- Name of the team member in a gallery photo (shown in colour on the site).
+ALTER TABLE gallery_photos ADD COLUMN IF NOT EXISTS person TEXT NOT NULL DEFAULT '';

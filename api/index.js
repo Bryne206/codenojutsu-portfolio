@@ -124,13 +124,13 @@ route('GET', 'public/site', async (req, res) => {
     query('SELECT * FROM projects ORDER BY featured DESC, sort, id'),
     query('SELECT * FROM team_members ORDER BY sort, id'),
     getSetting('profile_image_id'),
-    query(`SELECT g.id, g.image_id, g.caption, COALESCE(NULLIF(g.by_name, ''), t.name, '') AS name FROM gallery_photos g
+    query(`SELECT g.id, g.image_id, g.caption, g.person FROM gallery_photos g
            LEFT JOIN team_members t ON t.id = g.member_id WHERE g.status = 'approved' ORDER BY g.created_at DESC LIMIT 60`),
   ]);
   return {
     projects: projects.map(projectOut),
     team: team.map(teamOut),
-    gallery: gallery.map((g) => ({ id: g.id, image: `/api/image/${g.image_id}`, caption: g.caption, by: g.name })),
+    gallery: gallery.map((g) => ({ id: g.id, image: `/api/image/${g.image_id}`, caption: g.caption, person: g.person })),
     profile: { image: profile ? `/api/image/${profile}` : '' },
   };
 });
@@ -449,10 +449,10 @@ route('POST', 'me/photo', async (req) => {
 // Team gallery: owner and team members post; owner can delete any, members only their own
 route('GET', 'gallery', async (req) => {
   const user = await requireUser(req, ['admin', 'staff']);
-  const rows = await query(`SELECT g.id, g.image_id, g.caption, g.user_id, g.created_at, COALESCE(NULLIF(g.by_name, ''), t.name, '') AS by
+  const rows = await query(`SELECT g.id, g.image_id, g.caption, g.person, g.user_id, g.created_at, COALESCE(NULLIF(g.by_name, ''), t.name, '') AS by
     FROM gallery_photos g LEFT JOIN team_members t ON t.id = g.member_id WHERE g.status = 'approved' ORDER BY g.created_at DESC LIMIT 300`);
   return rows.map((g) => ({
-    id: g.id, image: `/api/image/${g.image_id}`, caption: g.caption, by: g.by, created_at: g.created_at,
+    id: g.id, image: `/api/image/${g.image_id}`, caption: g.caption, person: g.person, by: g.by, created_at: g.created_at,
     canDelete: user.role === 'admin' || g.user_id === user.id,
   }));
 });
@@ -464,10 +464,20 @@ route('POST', 'gallery', async (req) => {
   const member = user.role === 'staff' ? await myMember(user) : null;
   const imageId = await saveImage(b.image);
   await query(
-    "INSERT INTO gallery_photos (member_id, user_id, by_name, image_id, caption, status, ip) VALUES ($1, $2, $3, $4, $5, 'approved', $6)",
-    [member ? member.id : null, user.id, member ? member.name : user.name, imageId, str(b.caption, 200), ip(req)],
+    "INSERT INTO gallery_photos (member_id, user_id, by_name, image_id, caption, person, status, ip) VALUES ($1, $2, $3, $4, $5, $6, 'approved', $7)",
+    [member ? member.id : null, user.id, member ? member.name : user.name, imageId, str(b.caption, 200), str(b.person, 80), ip(req)],
   );
   await log(user, req, 'Posted a gallery photo', str(b.caption, 200));
+  return { ok: true };
+});
+route('PUT', 'gallery/:id', async (req, res, { id }) => {
+  const user = await requireUser(req, ['admin', 'staff']);
+  const b = await readBody(req);
+  const row = user.role === 'admin'
+    ? await one('UPDATE gallery_photos SET person = $2, caption = $3 WHERE id = $1 RETURNING id', [id, str(b.person, 80), str(b.caption, 200)])
+    : await one('UPDATE gallery_photos SET person = $3, caption = $4 WHERE id = $1 AND user_id = $2 RETURNING id', [id, user.id, str(b.person, 80), str(b.caption, 200)]);
+  if (!row) fail(404, 'Photo not found, or it is not yours to edit.');
+  await log(user, req, 'Edited a gallery photo', str(b.person, 80));
   return { ok: true };
 });
 route('DELETE', 'gallery/:id', async (req, res, { id }) => {

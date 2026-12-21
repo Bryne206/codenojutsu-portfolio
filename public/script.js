@@ -297,7 +297,10 @@
       if (block) {
         block.hidden = !gallery.length;
         // Whole photo is always shown (never cropped or stretched); a soft blurred copy fills the rest of the tile.
-        $('#gallery').innerHTML = gallery.map((g, i) => `<figure class="gal" style="view-transition-name:gal-${i}"><img class="gal-bg" src="${esc(g.image)}" alt="" aria-hidden="true" decoding="async"><img class="gal-img fade" src="${esc(g.image)}" alt="${esc(g.caption || `Team photo from ${g.by}`)}" decoding="async"><figcaption><b>${esc(g.caption || g.by)}</b></figcaption></figure>`).join('');
+        $('#gallery').innerHTML = gallery.map((g, i) => {
+          const { name, rest } = splitName(g);
+          return `<figure class="gal" style="view-transition-name:gal-${i}"><img class="gal-bg" src="${esc(g.image)}" alt="" aria-hidden="true" decoding="async"><img class="gal-img fade" src="${esc(g.image)}" alt="${esc([name, rest].filter(Boolean).join(' ') || 'Team photo')}" decoding="async">${name || rest ? `<figcaption>${name ? `<b>${esc(name)}</b>` : ''}${rest ? `<span>${esc(rest)}</span>` : ''}</figcaption>` : ''}</figure>`;
+        }).join('');
         startMosaic($('#gallery'));
         settleImages(block);
       }
@@ -313,6 +316,22 @@
     }
     observeReveals();
     if (!document.documentElement.classList.contains('show-loader')) revealVisible();
+  }
+
+  // Gallery captions: the team member's name shows in colour. Uses the name field when set,
+  // otherwise picks the name off the front of the caption ("Mr Sammy is our PRO" -> "Mr Sammy").
+  function splitName(g) {
+    const caption = String(g.caption || '').trim();
+    const person = String(g.person || '').trim();
+    if (person) {
+      const rest = caption.toLowerCase().startsWith(person.toLowerCase()) ? caption.slice(person.length).replace(/^[\s,:·-]+/, '') : caption;
+      return { name: person, rest };
+    }
+    const m = /^((?:(?:Mr|Mrs|Ms|Miss|Dr|Sir|Madam)\.?\s+)?[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*){0,2})(?=\s+(?:is|our|the|as|-|–|·|,)\b|\s*[,:·–-]|\s+[^\w\s])/u.exec(caption);
+    if (m && /^(?:Mr|Mrs|Ms|Miss|Dr|Sir|Madam)\b/.test(m[1]) || (m && /\s+(?:is|as)\b/.test(caption.slice(m[1].length, m[1].length + 4)))) {
+      return { name: m[1], rest: caption.slice(m[1].length).replace(/^[\s,:·–-]+/, '') };
+    }
+    return { name: '', rest: caption };
   }
 
   // Team gallery on large screens: a moving mosaic. Every 3 seconds the tile sizes shift along,
