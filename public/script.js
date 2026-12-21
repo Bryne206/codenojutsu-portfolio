@@ -110,7 +110,7 @@
     });
   }
 
-  // ---------- Light / dark theme ----------
+  // ---------- Light / dark theme (light by default; dark only when the visitor picks it) ----------
   const root = document.documentElement;
   const netRGB = () => (root.getAttribute('data-theme') === 'dark' ? '237,237,237' : '23,23,23');
   const setTheme = (t, save) => {
@@ -123,11 +123,6 @@
   };
   setTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
   $('#theme-toggle')?.addEventListener('click', () => setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
-    let saved = null;
-    try { saved = localStorage.getItem('cnj-theme'); } catch (err) { /* ignore */ }
-    if (!saved) setTheme(e.matches ? 'dark' : 'light', false);
-  });
 
   // ---------- Installable app ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
