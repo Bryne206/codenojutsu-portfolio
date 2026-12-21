@@ -83,3 +83,17 @@ CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  TEXT NOT NULL
 );
+
+-- Team gallery: team members upload photos through a private link (no dashboard login); the owner approves them.
+ALTER TABLE team_members ADD COLUMN IF NOT EXISTS upload_token_hash TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS team_members_upload_token_idx ON team_members (upload_token_hash);
+CREATE TABLE IF NOT EXISTS gallery_photos (
+  id          SERIAL PRIMARY KEY,
+  member_id   INTEGER NOT NULL REFERENCES team_members(id) ON DELETE CASCADE,
+  image_id    INTEGER NOT NULL REFERENCES images(id) ON DELETE CASCADE,
+  caption     TEXT NOT NULL DEFAULT '',
+  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
+  ip          TEXT NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS gallery_photos_status_idx ON gallery_photos (status, created_at DESC);

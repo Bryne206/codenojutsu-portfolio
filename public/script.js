@@ -292,6 +292,13 @@
     if (page === 'team') {
       const team = data.team || [];
       $('#team-grid').innerHTML = team.length ? team.map(member).join('') : '<p class="empty-note">The team will appear here soon.</p>';
+      const gallery = (data.gallery || []).filter((g) => safeUrl(g.image));
+      const block = $('#gallery-block');
+      if (block) {
+        block.hidden = !gallery.length;
+        $('#gallery').innerHTML = gallery.map((g) => `<figure class="gal"><img class="fade" src="${esc(g.image)}" alt="${esc(g.caption || `Photo by ${g.by}`)}" decoding="async" loading="lazy"><figcaption>${g.caption ? `${esc(g.caption)} · ` : ''}${esc(g.by)}</figcaption></figure>`).join('');
+        settleImages(block);
+      }
     }
     if (page === 'about') {
       const src = safeUrl(data.profile && data.profile.image);
@@ -319,6 +326,7 @@
     const urls = [
       ...(data.projects || []).map((p) => img(p.image)),
       ...(data.team || []).map((m) => m.image),
+      ...(data.gallery || []).slice(0, 12).map((g) => g.image),
       data.profile && data.profile.image,
     ].filter((u) => u && safeUrl(u) && !preloaded.has(u));
     urls.forEach((u) => {

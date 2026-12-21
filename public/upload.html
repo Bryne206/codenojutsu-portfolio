@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Send Team Photos | CodeNoJutsu</title>
+  <meta name="theme-color" content="#171717">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { background: var(--gray); min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+    .up { width: min(460px, 100%); background: #fff; border: 1px solid var(--line-soft); border-radius: 16px; padding: 26px; }
+    .up-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; font-weight: 600; letter-spacing: -.02em; }
+    .up-logo img { width: 34px; height: auto; }
+    .up h1 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; line-height: 1.2; margin-bottom: 8px; }
+    .up p.sub { font-size: 14px; line-height: 1.6; color: var(--ink-65); margin-bottom: 20px; }
+    .pick { display: grid; place-items: center; gap: 6px; text-align: center; border: 1.5px dashed rgba(23,23,23,.2); border-radius: 12px; padding: 26px 14px; cursor: pointer; font-size: 14px; color: var(--ink-65); }
+    .pick b { color: var(--ink); font-size: 15px; }
+    .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .previews { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; }
+    .previews img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--gray); }
+    .up label.cap { display: block; font-size: 13px; font-weight: 600; margin: 18px 0 6px; }
+    .up input[type=text] { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; }
+    .up .btn { width: 100%; margin-top: 18px; }
+    .msg { margin-top: 14px; font-size: 14px; line-height: 1.5; }
+    .msg.err { color: #b91c1c; }
+    .msg.ok { color: #166534; }
+    .done { text-align: center; padding: 10px 0; }
+    .done .tick { width: 54px; height: 54px; border-radius: 50%; background: #dcfce7; color: #166534; display: grid; place-items: center; margin: 0 auto 14px; font-size: 26px; }
+  </style>
+</head>
+<body>
+  <main class="up" id="up">
+    <div class="up-logo"><img src="/assets/logo-dark.webp" alt="">CodeNoJutsu</div>
+    <div id="body"><p class="sub">Checking your link…</p></div>
+  </main>
+  <script>
+  (() => {
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let key = new URLSearchParams(location.search).get('k') || '';
+    try { if (key) sessionStorage.setItem('cnj-up-k', key); else key = sessionStorage.getItem('cnj-up-k') || ''; } catch (e) { /* private mode */ }
+    // Keep the private key out of the address bar and history once it has been read.
+    if (location.search) history.replaceState(null, '', '/upload');
+    const body = $('#body');
+    const fail = (msg) => { body.innerHTML = `<h1>Link not working</h1><p class="sub">${esc(msg)}</p>`; };
+
+    const shrink = (file, maxSide = 1600) => new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * scale);
+        c.height = Math.round(im.naturalHeight * scale);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('One of those files is not a photo we can read. Try a JPG or PNG.')); };
+      im.src = url;
+    });
+
+    const form = (name) => {
+      body.innerHTML = `<h1>Hi ${esc(name)}, send your photos</h1>
+        <p class="sub">Photos you send go to Felix first. He approves them before they appear in the Team Gallery on the website.</p>
+        <label class="pick"><input type="file" id="files" accept="image/*" multiple><b>Choose Photos</b><span>Up to 10 at a time</span></label>
+        <div class="previews" id="previews"></div>
+        <label class="cap" for="caption">Caption (optional)</label>
+        <input type="text" id="caption" maxlength="200" placeholder="Where or what is this?">
+        <button class="btn btn-dark" type="button" id="send" disabled>Send Photos</button>
+        <div class="msg" id="msg" role="status"></div>`;
+      let files = [];
+      $('#files').addEventListener('change', (e) => {
+        files = [...e.target.files].slice(0, 10);
+        $('#previews').innerHTML = files.map((f) => `<img src="${URL.createObjectURL(f)}" alt="">`).join('');
+        $('#send').disabled = !files.length;
+        $('#msg').textContent = '';
+      });
+      $('#send').addEventListener('click', async () => {
+        const btn = $('#send');
+        const msg = $('#msg');
+        btn.disabled = true;
+        msg.className = 'msg';
+        let sent = 0;
+        try {
+          for (const f of files) {
+            msg.textContent = `Sending ${sent + 1} of ${files.length}…`;
+            const image = await shrink(f);
+            const r = await fetch('/api/upload', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ k: key, image, caption: $('#caption').value }),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'Upload failed. Please try again.');
+            sent += 1;
+          }
+          body.innerHTML = `<div class="done"><div class="tick">✓</div><h1>Sent!</h1><p class="sub">${sent} photo${sent === 1 ? '' : 's'} sent to Felix for approval.</p><button class="btn btn-ghost" type="button" id="more">Send More Photos</button></div>`;
+          $('#more').addEventListener('click', () => form(name));
+        } catch (ex) {
+          msg.className = 'msg err';
+          msg.textContent = sent ? `${sent} sent, then: ${ex.message}` : ex.message;
+          btn.disabled = false;
+        }
+      });
+    };
+
+    if (!key) { fail('This page only works from the private link Felix sent you.'); return; }
+    fetch(`/api/upload/info?k=${encodeURIComponent(key)}`)
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong.'); return d; })
+      .then((d) => form(d.name))
+      .catch((ex) => fail(ex.message));
+  })();
+  </script>
+</body>
+</html>
