@@ -10,19 +10,25 @@
   const loader = $('#loader');
   if (document.documentElement.classList.contains('show-loader') && loader) {
     const pct = $('#loader-pct');
-    const start = performance.now();
+    // Count from the moment the page started opening, so a slow start never makes it run past 7s.
     const DURATION = 7000;
-    const tick = (now) => {
-      const p = Math.min(1, (now - start) / DURATION);
-      if (pct) pct.textContent = `${Math.round(p * 100)}%`;
-      if (p < 1) requestAnimationFrame(tick);
-      else {
-        loader.classList.add('done');
-        document.documentElement.classList.remove('show-loader');
-        setTimeout(() => loader.remove(), 800);
-        revealVisible();
-      }
+    const bar = $('.loader-bar span');
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      loader.classList.add('done');
+      document.documentElement.classList.remove('show-loader');
+      setTimeout(() => loader.remove(), 800);
+      revealVisible();
     };
+    const tick = () => {
+      const p = Math.min(1, performance.now() / DURATION);
+      if (pct) pct.textContent = `${Math.round(p * 100)}%`;
+      if (bar) bar.style.width = `${p * 100}%`;
+      if (p < 1) requestAnimationFrame(tick); else finish();
+    };
+    setTimeout(finish, Math.max(0, DURATION - performance.now()));
     requestAnimationFrame(tick);
   } else if (loader) {
     loader.remove();
@@ -247,7 +253,7 @@
     const projects = data.projects || [];
     if (page === 'home') {
       const top = projects.find((p) => p.featured) || projects[0];
-      const rest = projects.filter((p) => p !== top).slice(0, 4);
+      const rest = projects.filter((p) => p !== top).slice(0, 3);
       $('#featured').innerHTML = top ? featured(top) : '';
       $('#project-cards').innerHTML = rest.map(card).join('');
     }
