@@ -296,7 +296,8 @@
       const block = $('#gallery-block');
       if (block) {
         block.hidden = !gallery.length;
-        $('#gallery').innerHTML = gallery.map((g, i) => `<figure class="gal" style="view-transition-name:gal-${i}"><img class="fade" src="${esc(g.image)}" alt="${esc(g.caption || `Photo by ${g.by}`)}" decoding="async"><figcaption><b>${esc(g.by)}</b>${g.caption ? `<span>${esc(g.caption)}</span>` : ''}</figcaption></figure>`).join('');
+        // Whole photo is always shown (never cropped or stretched); a soft blurred copy fills the rest of the tile.
+        $('#gallery').innerHTML = gallery.map((g, i) => `<figure class="gal" style="view-transition-name:gal-${i}"><img class="gal-bg" src="${esc(g.image)}" alt="" aria-hidden="true" decoding="async"><img class="gal-img fade" src="${esc(g.image)}" alt="${esc(g.caption || `Team photo from ${g.by}`)}" decoding="async"><figcaption><b>${esc(g.caption || g.by)}</b></figcaption></figure>`).join('');
         startMosaic($('#gallery'));
         settleImages(block);
       }
@@ -346,7 +347,10 @@
     grid.addEventListener('mouseleave', () => { paused = false; });
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(grid);
     wide.addEventListener?.('change', apply);
+    let ready = false;
+    Promise.all($$('img.gal-img', grid).map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()))).then(() => { ready = true; });
     mosaicTimer = setInterval(() => {
+      if (!ready) return;
       if (!wide.matches || still.matches || paused || !visible || document.hidden) return;
       step = (step + SIZES.length - 1) % SIZES.length;
       if (document.startViewTransition) document.startViewTransition(apply); else apply();
@@ -366,7 +370,7 @@
     const urls = [
       ...(data.projects || []).map((p) => img(p.image)),
       ...(data.team || []).map((m) => m.image),
-      ...(data.gallery || []).slice(0, 12).map((g) => g.image),
+      ...(data.gallery || []).map((g) => g.image),
       data.profile && data.profile.image,
     ].filter((u) => u && safeUrl(u) && !preloaded.has(u));
     urls.forEach((u) => {
