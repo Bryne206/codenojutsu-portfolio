@@ -110,6 +110,25 @@
     });
   }
 
+  // ---------- Light / dark theme ----------
+  const root = document.documentElement;
+  const netRGB = () => (root.getAttribute('data-theme') === 'dark' ? '237,237,237' : '23,23,23');
+  const setTheme = (t, save) => {
+    root.setAttribute('data-theme', t);
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.content = t === 'dark' ? '#0b0b0b' : '#ffffff';
+    const b = $('#theme-toggle');
+    if (b) b.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    if (save) try { localStorage.setItem('cnj-theme', t); } catch (e) { /* private mode */ }
+  };
+  setTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+  $('#theme-toggle')?.addEventListener('click', () => setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem('cnj-theme'); } catch (err) { /* ignore */ }
+    if (!saved) setTheme(e.matches ? 'dark' : 'light', false);
+  });
+
   // ---------- Installable app ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
@@ -172,11 +191,11 @@
           const b = nodes[j];
           const d = Math.hypot(a.x - b.x, a.y - b.y);
           if (d < 150) {
-            ctx.strokeStyle = `rgba(23,23,23,${0.09 * (1 - d / 150)})`;
+            ctx.strokeStyle = `rgba(${netRGB()},${0.09 * (1 - d / 150)})`;
             ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
           }
         }
-        ctx.fillStyle = 'rgba(23,23,23,0.18)';
+        ctx.fillStyle = `rgba(${netRGB()},0.18)`;
         ctx.beginPath(); ctx.arc(a.x, a.y, 1.4, 0, Math.PI * 2); ctx.fill();
       }
     };
