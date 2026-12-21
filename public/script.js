@@ -296,7 +296,8 @@
       const block = $('#gallery-block');
       if (block) {
         block.hidden = !gallery.length;
-        $('#gallery').innerHTML = gallery.map((g) => `<figure class="gal"><img class="fade" src="${esc(g.image)}" alt="${esc(g.caption || `Photo by ${g.by}`)}" decoding="async" loading="lazy"><figcaption>${g.caption ? `${esc(g.caption)} · ` : ''}${esc(g.by)}</figcaption></figure>`).join('');
+        $('#gallery').innerHTML = gallery.map((g, i) => `<figure class="gal" style="view-transition-name:gal-${i}"><img class="fade" src="${esc(g.image)}" alt="${esc(g.caption || `Photo by ${g.by}`)}" decoding="async"><figcaption><b>${esc(g.by)}</b>${g.caption ? `<span>${esc(g.caption)}</span>` : ''}</figcaption></figure>`).join('');
+        startMosaic($('#gallery'));
         settleImages(block);
       }
     }
@@ -311,6 +312,45 @@
     }
     observeReveals();
     if (!document.documentElement.classList.contains('show-loader')) revealVisible();
+  }
+
+  // Team gallery on large screens: a moving mosaic. Every 3 seconds the tile sizes shift along,
+  // so a small photo grows into the wide or big one. Phones keep a calm two-column grid.
+  let mosaicTimer = null;
+  function startMosaic(grid) {
+    clearInterval(mosaicTimer);
+    const tiles = $$('.gal', grid);
+    const wide = window.matchMedia('(min-width: 861px)');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const SIZES = ['big', '', 'wide', '', 'tall', '', '', 'wide', ''];
+    let step = 0;
+    let paused = false;
+    let visible = true;
+    const AREA = { big: 4, wide: 2, tall: 2, '': 1 };
+    const apply = () => {
+      const sizes = tiles.map((t, i) => (wide.matches && tiles.length >= 3 ? SIZES[(i + step) % SIZES.length] : ''));
+      if (wide.matches && tiles.length >= 3) {
+        // Fill whole rows of four, so the mosaic never ends with a gap.
+        let total = sizes.reduce((n, z) => n + AREA[z], 0);
+        for (let i = sizes.length - 1; i >= 0 && total % 4; i -= 1) if (!sizes[i]) { sizes[i] = 'wide'; total += 1; }
+      }
+      tiles.forEach((t, i) => {
+        t.classList.remove('big', 'wide', 'tall');
+        if (sizes[i]) t.classList.add(sizes[i]);
+      });
+    };
+    grid.classList.toggle('mosaic', tiles.length >= 3);
+    apply();
+    if (tiles.length < 3) return;
+    grid.addEventListener('mouseenter', () => { paused = true; });
+    grid.addEventListener('mouseleave', () => { paused = false; });
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(grid);
+    wide.addEventListener?.('change', apply);
+    mosaicTimer = setInterval(() => {
+      if (!wide.matches || still.matches || paused || !visible || document.hidden) return;
+      step = (step + SIZES.length - 1) % SIZES.length;
+      if (document.startViewTransition) document.startViewTransition(apply); else apply();
+    }, 3000);
   }
 
   // Fade images in once they have loaded, so nothing pops in half-drawn.
