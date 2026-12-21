@@ -4,34 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CodeNoJutsu | Felix, Full-Stack Developer</title>
-  <meta name="claude:search" content="A personal developer portfolio website for the CodeNoJutsu brand. Visitors read about web development services, browse featured client projects, see the tech stack and get in touch. Minimal monochrome design with large Geist headings, light gray bands and a dark footer, in the style of a modern agency site.">
-  <meta name="description" content="CodeNoJutsu is the studio of Felix, a full-stack developer building fast websites, online stores and web apps that work.">
+  <meta name="description" content="CodeNoJutsu is the studio of Felix, a full-stack developer in Ghana building fast websites, online stores and web apps.">
+  <meta name="theme-color" content="#171717">
   <meta property="og:title" content="CodeNoJutsu | Felix, Full-Stack Developer">
-  <meta property="og:description" content="Websites, online stores and web apps, built with ninja precision.">
-  <meta property="og:image" content="assets/logo-dark.png">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <meta property="og:description" content="CodeNoJutsu is the studio of Felix, a full-stack developer in Ghana building fast websites, online stores and web apps.">
+  <meta property="og:image" content="/assets/icon-512.png">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CodeNoJutsu">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script>try{var t=+localStorage.getItem('cnj-seen')||0;if(Date.now()-t>18e5){document.documentElement.classList.add('show-loader');localStorage.setItem('cnj-seen',Date.now())}}catch(e){}</script>
+  <meta name="claude:search" content="A personal developer portfolio website for the CodeNoJutsu brand. Visitors read about web development services, browse client projects, meet the team and get in touch. Minimal monochrome design with large Geist headings, light gray bands and a dark footer.">
 </head>
-<body>
-
-  <!-- ================= HEADER ================= -->
+<body data-page="home">
+  <div class="loader" id="loader" aria-hidden="true">
+    <img src="/assets/logo-dark.png" alt="">
+    <div class="loader-name">CodeNoJutsu</div>
+    <div class="loader-bar"><span></span></div>
+    <div class="loader-pct" id="loader-pct">0%</div>
+  </div>
   <header class="site-header" id="top">
-    <a href="#top" class="brand" aria-label="CodeNoJutsu home">
-      <img src="assets/logo-dark.png" alt="CodeNoJutsu logo">
+    <a href="/" class="brand" aria-label="CodeNoJutsu home">
+      <img src="/assets/logo-dark.png" alt="CodeNoJutsu logo">
       <span class="brand-name">CodeNoJutsu<small>by Felix</small></span>
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#top" class="active">Home</a>
-      <a href="#services">Services</a>
-      <a href="#work">Work</a>
-      <a href="#process">Process</a>
-      <a href="#contact">Contact</a>
+      <a href="/" class="active" aria-current="page">Home</a>
+      <a href="/about">About</a>
+      <a href="/work">Work</a>
+      <a href="/team">Team</a>
+      <a href="/contact">Contact</a>
     </nav>
-    <a href="#contact" class="status-pill"><span class="dot"></span>Open for projects ↗</a>
-    <button class="menu-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    <a href="/contact" class="status-pill"><span class="dot"></span>Open for projects ↗</a>
+    <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
   </header>
 
   <main>
@@ -39,16 +49,15 @@
     <section class="hero">
       <div class="hero-bg" aria-hidden="true"><canvas id="net"></canvas></div>
       <div class="hero-inner">
-        <p class="eyebrow" data-reveal>Felix &nbsp;·&nbsp; Full-stack developer &nbsp;·&nbsp; Ghana</p>
-        <h1 class="display" data-reveal data-reveal-delay="1">Code, crafted with<br><span class="soft">ninja</span> precision.</h1>
+        <h1 class="display" data-reveal>Code, crafted with<br><span class="soft">ninja</span> precision.</h1>
         <p class="lead" data-reveal data-reveal-delay="2">
           I'm Felix, the developer behind CodeNoJutsu. I design and build fast websites, online stores
           and web apps with mobile money, card payments and WhatsApp built in, so businesses can sell
           and serve customers online without the headache.
         </p>
         <div class="hero-actions" data-reveal data-reveal-delay="3">
-          <a href="#contact" class="btn btn-dark">Start a Project</a>
-          <a href="#work" class="btn btn-ghost">See My Work</a>
+          <a href="/contact" class="btn btn-dark">Start a Project</a>
+          <a href="/work" class="btn btn-ghost">See My Work</a>
         </div>
       </div>
       <div class="glance" data-reveal>
@@ -96,55 +105,10 @@
     <!-- ================= WORK ================= -->
     <section id="work">
       <div class="container">
-        <div class="feature">
-          <div>
-            <p class="eyebrow" data-reveal>Featured Project &nbsp;·&nbsp; E-commerce</p>
-            <h2 class="h2" data-reveal>Felduf Pharmacy.</h2>
-            <p class="lead" data-reveal>
-              A full online pharmacy for a shop in Offinso-Boamang. Customers browse medicines and
-              medical equipment by category, pay with mobile money or card, send prescriptions and
-              track their delivery, all from their phone.
-            </p>
-            <div class="specs" data-reveal>
-              <div class="spec"><span>Payments</span><span>Mobile money, card and cash on delivery</span></div>
-              <div class="spec"><span>Features</span><span>Prescriptions, quotes and order tracking</span></div>
-              <div class="spec"><span>Built with</span><span>Next.js · React · Paystack</span></div>
-            </div>
-            <div class="feature-actions" data-reveal>
-              <a href="https://felduf-pharmacy.vercel.app" target="_blank" rel="noopener" class="btn btn-dark">Visit Live Site</a>
-              <a href="#contact" class="text-link">Build something similar <span class="arrow">↗</span></a>
-            </div>
-          </div>
-          <a href="https://felduf-pharmacy.vercel.app" target="_blank" rel="noopener" class="shot" data-reveal data-reveal-delay="1">
-            <div class="shot-bar"><i></i><i></i><i></i><em>felduf-pharmacy.vercel.app</em></div>
-            <img src="assets/felduf.jpg" alt="Felduf Pharmacy homepage" loading="lazy">
-          </a>
-        </div>
-
-        <div class="cards">
-          <article class="card" data-reveal>
-            <a href="https://wearjesu.netlify.app" target="_blank" rel="noopener" class="shot">
-              <div class="shot-bar"><i></i><i></i><i></i><em>wearjesu.netlify.app</em></div>
-              <img src="assets/wearjesu.jpg" alt="Wear Jesu homepage" loading="lazy">
-            </a>
-            <p class="eyebrow">Fashion Store</p>
-            <h3>Wear Jesu.</h3>
-            <p>An online store for a faith-inspired clothing brand made in Ghana. Shoppers pay with mobile money and confirm orders on WhatsApp.</p>
-            <div class="tags"><span class="tag">Next.js</span><span class="tag">E-commerce</span><span class="tag">Mobile money</span></div>
-            <a href="https://wearjesu.netlify.app" target="_blank" rel="noopener" class="text-link">View project <span class="arrow">↗</span></a>
-          </article>
-
-          <article class="card" data-reveal data-reveal-delay="1">
-            <a href="https://outreachrhemafoundation.vercel.app" target="_blank" rel="noopener" class="shot">
-              <div class="shot-bar"><i></i><i></i><i></i><em>outreachrhemafoundation.vercel.app</em></div>
-              <img src="assets/rhema.jpg" alt="Rhema Foundation homepage" loading="lazy">
-            </a>
-            <p class="eyebrow">Non-profit</p>
-            <h3>Rhema Foundation.</h3>
-            <p>A website for a Kumasi non-profit running school support, health outreach, food drives and skills training. Visitors can explore programmes, read field stories and donate by mobile money or card.</p>
-            <div class="tags"><span class="tag">Donations</span><span class="tag">Paystack</span><span class="tag">Non-profit</span></div>
-            <a href="https://outreachrhemafoundation.vercel.app" target="_blank" rel="noopener" class="text-link">View project <span class="arrow">↗</span></a>
-          </article>
+        <div id="featured"></div>
+        <div class="cards" id="project-cards"></div>
+        <div class="feature-actions" style="justify-content:center;margin-top:56px" data-reveal>
+          <a href="/work" class="text-link">See all projects <span class="arrow">↗</span></a>
         </div>
       </div>
     </section>
@@ -225,26 +189,24 @@
 
     <!-- ================= CTA ================= -->
     <section class="bg-gray cta" id="contact">
-      <img src="assets/logo-dark.png" alt="" data-reveal>
+      <img src="/assets/logo-dark.png" alt="" data-reveal>
       <p class="eyebrow" data-reveal>Get in Touch</p>
       <h2 class="display" data-reveal>Let's build it right.</h2>
       <p class="lead" data-reveal>Have a website, store or app in mind? Send me a message and I'll get back to you within a day.</p>
       <div class="hero-actions" data-reveal>
-        <!-- EDIT: put your real email address and WhatsApp number in these two links -->
-        <a href="mailto:hello@codenojutsu.com" class="btn btn-dark">Send a Message</a>
+        <a href="/contact" class="btn btn-dark">Send a Message</a>
         <a href="https://github.com/Bryne206" target="_blank" rel="noopener" class="btn btn-ghost">View GitHub</a>
       </div>
     </section>
   </main>
 
-  <!-- ================= FOOTER ================= -->
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a href="#top" class="brand">
-          <img src="assets/logo-light.png" alt="CodeNoJutsu logo">
+        <div class="brand footer-logo" id="footer-logo" role="img" aria-label="CodeNoJutsu logo">
+          <img src="/assets/logo-light.png" alt="" draggable="false">
           <span class="brand-name">CodeNoJutsu<small>by Felix</small></span>
-        </a>
+        </div>
         <p>Websites, online stores and web apps, crafted with ninja precision.</p>
         <div class="socials">
           <a href="https://github.com/Bryne206" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
@@ -254,23 +216,25 @@
         </div>
       </div>
       <div class="footer-col">
+        <h4>Pages</h4>
+        <a href="/">Home</a>
+        <a href="/about">About</a>
+        <a href="/work">Work</a>
+        <a href="/team">Team</a>
+        <a href="/contact">Contact</a>
+      </div>
+      <div class="footer-col">
         <h4>Services</h4>
-        <a href="#services">Websites</a>
-        <a href="#services">Online Stores</a>
-        <a href="#services">Web Apps</a>
-        <a href="#services">Care &amp; Hosting</a>
+        <a href="/#services">Websites</a>
+        <a href="/#services">Online Stores</a>
+        <a href="/#services">Web Apps</a>
+        <a href="/#services">Care &amp; Hosting</a>
       </div>
       <div class="footer-col">
-        <h4>Work</h4>
-        <a href="https://felduf-pharmacy.vercel.app" target="_blank" rel="noopener">Felduf Pharmacy</a>
-        <a href="https://wearjesu.netlify.app" target="_blank" rel="noopener">Wear Jesu</a>
-        <a href="https://outreachrhemafoundation.vercel.app" target="_blank" rel="noopener">Rhema Foundation</a>
-      </div>
-      <div class="footer-col">
-        <h4>CodeNoJutsu</h4>
-        <a href="#top">About</a>
-        <a href="#contact">Contact</a>
+        <h4>Connect</h4>
+        <a href="/contact">Send a message</a>
         <a href="https://github.com/Bryne206" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="install-btn footer-install" id="install-btn">Install the app</button>
       </div>
     </div>
     <div class="footer-bottom">
@@ -278,7 +242,6 @@
       <span>Designed &amp; built by Felix</span>
     </div>
   </footer>
-
-  <script src="script.js"></script>
+  <script src="/script.js"></script>
 </body>
 </html>
