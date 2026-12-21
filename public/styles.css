@@ -663,3 +663,30 @@ img.fade.ready { opacity: 1; }
   #process .step h3 { font-size: 17px; margin-bottom: 4px; line-height: 1.25; }
   #process .step p { font-size: 13px; line-height: 1.55; }
 }
+
+/* ---------- Footer v3: useful content, no repeated menu links ---------- */
+.footer-tagline { max-width: 1280px; margin: 18px auto 0; font-size: 14px; line-height: 1.65; color: rgba(255,255,255,.55); }
+.footer-cols { max-width: 1280px; margin: 40px auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.footer-cols .footer-col h4 { margin-bottom: 14px; }
+.footer-cols .footer-col a, .footer-cols .footer-col p { display: block; font-size: 14px; line-height: 1.5; padding: 4px 0; color: rgba(255,255,255,.65); }
+.footer-cols .footer-col a:hover { color: var(--white); }
+.footer-status { display: flex !important; align-items: center; gap: 8px; color: var(--white) !important; }
+.footer-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.footer-actions h4 { margin-bottom: 4px !important; }
+.site-footer .footer-btn {
+  display: inline-flex; justify-content: center; align-items: center; min-width: 170px; padding: 11px 18px !important;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 999px; color: var(--white) !important;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1 !important; margin: 0; text-align: center;
+}
+.site-footer .footer-btn:hover { border-color: var(--white); background: rgba(255,255,255,.06); }
+.site-footer .footer-btn-light { background: var(--white); color: var(--ink) !important; border-color: var(--white); }
+.site-footer .footer-btn-light:hover { background: rgba(255,255,255,.88); }
+.is-standalone .site-footer .install-btn { display: none; }
+@media (max-width: 640px) {
+  .footer-tagline { font-size: 13px; margin-top: 14px; }
+  .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 16px; margin-top: 28px; }
+  .footer-cols .footer-col a, .footer-cols .footer-col p { font-size: 13px; padding: 3px 0; }
+  .footer-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .footer-actions h4 { display: none; }
+  .site-footer .footer-btn { flex: 1; min-width: 0; padding: 12px 14px !important; }
+}
