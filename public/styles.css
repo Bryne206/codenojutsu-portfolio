@@ -560,7 +560,7 @@ details p { padding: 0 48px 30px 0; font-size: 15px; line-height: 1.75; color: v
   .footer-bottom { margin-top: 32px; padding-top: 18px; flex-direction: column; gap: 6px; font-size: 10px; }
 }
 @media (max-width: 560px) {
-  .page-nav .btn { width: auto; flex: 1; min-width: 0; padding: 13px 12px; }
+  .page-nav .btn { width: auto; flex: 0 0 auto; }
 }
 
 /* ---------- Images: reserve space and fade in smoothly ---------- */
