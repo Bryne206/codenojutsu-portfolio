@@ -2,6 +2,7 @@
   "name": "CodeNoJutsu",
   "short_name": "CodeNoJutsu",
   "description": "Websites, online stores and web apps by Felix.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

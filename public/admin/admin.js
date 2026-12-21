@@ -297,7 +297,6 @@
     team: { label: 'Team', admin: false },
     photo: { label: 'My Photo', admin: true },
     messages: { label: 'Messages', admin: true },
-    users: { label: 'Staff & Access', admin: true },
     activity: { label: 'Activity', admin: true },
     settings: { label: 'Settings', admin: true },
     account: { label: 'My Account', admin: false },
@@ -350,6 +349,7 @@
   function route() {
     if (!state.user) return;
     let v = location.hash.replace('#', '') || (state.user.role === 'admin' ? 'overview' : 'team');
+    if (v === 'users') v = 'team';
     if (!allowed(v)) v = state.user.role === 'admin' ? 'overview' : 'team';
     state.view = v;
     $$('.side nav a').forEach((a) => a.classList.toggle('on', a.dataset.view === v));
@@ -369,7 +369,7 @@
           <div class="stat"><b>${o.projects}</b><span>Projects on the site</span><br><a class="mini" href="#projects">Manage</a></div>
           <div class="stat"><b>${o.team}</b><span>Team members</span><br><a class="mini" href="#team">Manage</a></div>
           <div class="stat"><b>${o.unread}</b><span>Unread messages</span><br><a class="mini" href="#messages">Open</a></div>
-          <div class="stat"><b>${o.staff}</b><span>Invited staff</span><br><a class="mini" href="#users">Manage</a></div>
+          <div class="stat"><b>${o.staff}</b><span>Team with dashboard access</span><br><a class="mini" href="#team">Manage</a></div>
         </div>
         <div class="panel"><h2>Recent activity</h2><p class="sub">The latest things that happened on your dashboard.</p>
           ${actTable(acts.slice(0, 8))}<p style="margin-top:16px"><a class="mini" href="#activity">See All Activity</a></p></div>`;
@@ -408,7 +408,11 @@
           <div><h3>${esc(m.name)} <span class="pill">${esc(m.role || 'No role')}</span></h3><p>${esc(m.bio)}</p></div>
           <div class="acts"><button type="button" class="mini" data-edit="${m.id}">Edit</button><button type="button" class="mini danger" data-del="${m.id}">Remove</button></div>
         </div>`).join('')}</div>` : '<div class="empty">No team members yet.</div>');
-      view.onclick = async (e) => {
+      if (state.user.role === 'admin') {
+        view.insertAdjacentHTML('beforeend', '<div class="panel access" id="access" style="margin-top:28px"><div class="loading">Loading…</div></div>');
+        renderAccess($('#access')).catch((ex) => { $('#access').innerHTML = `<div class="notice">${esc(ex.message)}</div>`; });
+      }
+      $('.list, .empty', view)?.addEventListener('click', async (e) => {
         const ed = e.target.closest('[data-edit]');
         const del = e.target.closest('[data-del]');
         if (ed) editMember(list.find((m) => String(m.id) === ed.dataset.edit));
@@ -418,7 +422,7 @@
             await api(`admin/team/${m.id}`, { method: 'DELETE' }).then(() => { toast('Team member removed'); route(); }).catch((ex) => toast(ex.message, true));
           }
         }
-      };
+      });
     },
 
     async photo(view) {
@@ -480,47 +484,6 @@
         if (del && await confirmBox('Delete this message?', 'This cannot be undone.')) {
           await api(`admin/messages/${del.dataset.del}`, { method: 'DELETE' }); toast('Message deleted'); refreshUnread(); route();
         }
-      };
-    },
-
-    async users(view) {
-      setHead('Staff & Access', '<button type="button" class="btn btn-dark" id="add">Invite Staff</button>');
-      $('#add').addEventListener('click', inviteUser);
-      const list = await api('admin/users');
-      const badge = (u) => (u.status === 'active' ? '<span class="pill green">Active</span>' : u.status === 'invited' ? '<span class="pill amber">Invite sent</span>' : '<span class="pill red">Disabled</span>');
-      view.innerHTML = `<p style="color:var(--ink-65);margin-bottom:18px;font-size:14px">Staff you invite can sign in and manage the Team page only. You can reset their password, disable or remove them at any time.</p>
-        <div class="list">${list.map((u) => `
-        <div class="row-item"><div class="thumb round">${esc(u.name.slice(0, 1))}</div>
-          <div><h3>${esc(u.name)} ${u.role === 'admin' ? '<span class="pill dark">Owner</span>' : '<span class="pill">Staff</span>'} ${badge(u)}</h3><p>${esc(u.email)} · Last sign-in: ${when(u.last_login)}</p></div>
-          <div class="acts">${u.id === state.user.id ? '<a class="mini" href="#account">Change my password</a>' : `
-            <button type="button" class="mini" data-reset="${u.id}">${u.status === 'invited' ? 'New invite link' : 'Reset password'}</button>
-            <button type="button" class="mini" data-toggle="${u.id}" data-dis="${u.status === 'disabled' ? 0 : 1}">${u.status === 'disabled' ? 'Enable' : 'Disable'}</button>
-            <button type="button" class="mini danger" data-del="${u.id}">Remove</button>`}</div>
-        </div>`).join('')}</div>`;
-      view.onclick = async (e) => {
-        const rs = e.target.closest('[data-reset]');
-        const tg = e.target.closest('[data-toggle]');
-        const del = e.target.closest('[data-del]');
-        try {
-          if (rs) {
-            const u = list.find((x) => String(x.id) === rs.dataset.reset);
-            if (!await confirmBox(`Reset access for ${u.name}?`, u.status === 'invited' ? 'This makes a new invite link and cancels the old one.' : 'They will be signed out and need the new link to choose a password.', 'Create link', false)) return;
-            const r = await api(`admin/users/${u.id}/reset`, { method: 'POST' });
-            showLink(`Link for ${u.name}`, r.link, r.emailed);
-            route();
-          }
-          if (tg) {
-            await api(`admin/users/${tg.dataset.toggle}/status`, { method: 'POST', body: { disabled: tg.dataset.dis === '1' } });
-            toast(tg.dataset.dis === '1' ? 'Staff member disabled' : 'Staff member enabled');
-            route();
-          }
-          if (del) {
-            const u = list.find((x) => String(x.id) === del.dataset.del);
-            if (await confirmBox(`Remove ${u.name}?`, 'They will lose access to the dashboard straight away.', 'Remove')) {
-              await api(`admin/users/${u.id}`, { method: 'DELETE' }); toast('Staff member removed'); route();
-            }
-          }
-        } catch (ex) { toast(ex.message, true); }
       };
     },
 
@@ -592,6 +555,46 @@
     ? `<div class="table-wrap"><table class="log"><thead><tr><th>When</th><th>Who</th><th>What</th><th>IP</th></tr></thead><tbody>${rows.map(actRow).join('')}</tbody></table></div>`
     : '<div class="empty">Nothing yet.</div>');
 
+  async function renderAccess(view) {
+      const list = await api('admin/users');
+      const badge = (u) => (u.status === 'active' ? '<span class="pill green">Active</span>' : u.status === 'invited' ? '<span class="pill amber">Invite sent</span>' : '<span class="pill red">Disabled</span>');
+      view.innerHTML = `<div class="access-head"><div><h2>Dashboard access</h2><p class="sub">Team members you give access can sign in and manage this Team page only. You can reset their password, turn access off or remove it at any time.</p></div><button type="button" class="btn btn-dark" id="give">Give Access</button></div>
+        <div class="list">${list.map((u) => `
+        <div class="row-item"><div class="thumb round">${esc(u.name.slice(0, 1))}</div>
+          <div><h3>${esc(u.name)} ${u.role === 'admin' ? '<span class="pill dark">Owner</span>' : '<span class="pill">Team</span>'} ${badge(u)}</h3><p>${esc(u.email)} · Last sign-in: ${when(u.last_login)}</p></div>
+          <div class="acts">${u.id === state.user.id ? '<a class="mini" href="#account">Change my password</a>' : `
+            <button type="button" class="mini" data-reset="${u.id}">${u.status === 'invited' ? 'New invite link' : 'Reset password'}</button>
+            <button type="button" class="mini" data-toggle="${u.id}" data-dis="${u.status === 'disabled' ? 0 : 1}">${u.status === 'disabled' ? 'Turn on' : 'Turn off'}</button>
+            <button type="button" class="mini danger" data-del="${u.id}">Remove</button>`}</div>
+        </div>`).join('')}</div>`;
+      $('#give', view).addEventListener('click', inviteUser);
+      view.onclick = async (e) => {
+        const rs = e.target.closest('[data-reset]');
+        const tg = e.target.closest('[data-toggle]');
+        const del = e.target.closest('[data-del]');
+        try {
+          if (rs) {
+            const u = list.find((x) => String(x.id) === rs.dataset.reset);
+            if (!await confirmBox(`Reset access for ${u.name}?`, u.status === 'invited' ? 'This makes a new invite link and cancels the old one.' : 'They will be signed out and need the new link to choose a password.', 'Create link', false)) return;
+            const r = await api(`admin/users/${u.id}/reset`, { method: 'POST' });
+            showLink(`Link for ${u.name}`, r.link, r.emailed);
+            route();
+          }
+          if (tg) {
+            await api(`admin/users/${tg.dataset.toggle}/status`, { method: 'POST', body: { disabled: tg.dataset.dis === '1' } });
+            toast(tg.dataset.dis === '1' ? 'Access turned off' : 'Access turned on');
+            route();
+          }
+          if (del) {
+            const u = list.find((x) => String(x.id) === del.dataset.del);
+            if (await confirmBox(`Remove ${u.name}'s access?`, 'They will lose access to the dashboard straight away. They stay on the Team page.', 'Remove')) {
+              await api(`admin/users/${u.id}`, { method: 'DELETE' }); toast('Access removed'); route();
+            }
+          }
+        } catch (ex) { toast(ex.message, true); }
+      };
+  }
+
   function showLink(title, link, emailed) {
     const o = showDialog(`<h2>${esc(title)}</h2>
       <p>${emailed ? 'We emailed this link to them. You can also send it yourself on WhatsApp or anywhere else.' : 'Send this link to them on WhatsApp or by email. It works once.'}</p>
@@ -605,12 +608,12 @@
   }
 
   function inviteUser() {
-    const d = drawer('Invite staff', `<p style="color:var(--ink-65);font-size:14px;line-height:1.6;margin-bottom:22px">They'll get a link to set their own password, then they can manage the Team page.</p>
+    const d = drawer('Give dashboard access', `<p style="color:var(--ink-65);font-size:14px;line-height:1.6;margin-bottom:22px">They'll get a link to set their own password, then they can manage the Team page.</p>
       <form class="form" id="inv" novalidate>
         <div class="field"><label for="i-name">Name</label><input id="i-name" name="name" required></div>
         <div class="field"><label for="i-email">Email</label><input id="i-email" name="email" type="email" required></div>
         <div class="form-error" role="alert"></div>
-        <button class="btn btn-dark" type="submit">Create Invite</button>
+        <button class="btn btn-dark" type="submit">Create Access Link</button>
       </form>`);
     bindForm($('#inv', d.el), async (data) => {
       const r = await api('admin/users', { method: 'POST', body: data });
@@ -664,14 +667,22 @@
         </div>
         <div class="field"><label for="m-bio">Short bio</label><textarea id="m-bio" name="bio" maxlength="600">${esc(m?.bio)}</textarea></div>
         <div class="field"><label for="m-link">Profile link (optional)</label><input id="m-link" name="link" type="url" placeholder="https://linkedin.com/in/…" value="${esc(m?.link)}"></div>
+        ${!m && state.user.role === 'admin' ? '<div class="field"><label for="m-email">Email (optional)</label><input id="m-email" name="access_email" type="email" placeholder="Add it to let them sign in to the dashboard"><span class="hint">They get a link to set a password and can then manage the Team page.</span></div>' : ''}
         <div class="form-error" role="alert"></div>
         <button class="btn btn-dark" type="submit">${m ? 'Save Changes' : 'Add Member'}</button>
       </form>`);
     bindUpload(d.el, 900, (data) => { image = data; });
     bindForm($('#mf', d.el), async (f) => {
-      await api(m ? `admin/team/${m.id}` : 'admin/team', { method: m ? 'PUT' : 'POST', body: { ...f, image } });
+      const { access_email: accessEmail, ...fields } = f;
+      await api(m ? `admin/team/${m.id}` : 'admin/team', { method: m ? 'PUT' : 'POST', body: { ...fields, image } });
       d.close();
       toast(m ? 'Team member saved' : 'Team member added');
+      if (accessEmail && String(accessEmail).trim()) {
+        try {
+          const r = await api('admin/users', { method: 'POST', body: { name: fields.name, email: String(accessEmail).trim() } });
+          showLink(`Access link for ${fields.name}`, r.link, r.emailed);
+        } catch (ex) { toast(`Added to the team, but access wasn't created: ${ex.message}`, true); }
+      }
       route();
     });
   }

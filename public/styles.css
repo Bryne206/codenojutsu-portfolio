@@ -609,3 +609,57 @@ img.fade.ready { opacity: 1; }
   .service h3 { font-size: 17px; margin-bottom: 6px; line-height: 1.2; }
   .service p { font-size: 12.5px; line-height: 1.5; }
 }
+
+/* ---------- Footer (clean, single block) ---------- */
+.site-footer { padding: 64px var(--pad-x) 32px; }
+.footer-top, .footer-links, .site-footer .footer-bottom { max-width: 1280px; margin-left: auto; margin-right: auto; }
+.footer-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.footer-top .brand { color: var(--white); margin: 0; }
+.footer-top .brand-name small { color: rgba(255,255,255,.4); }
+.footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: 36px; }
+.footer-links a { font-size: 14px; color: rgba(255,255,255,.65); transition: color .2s; }
+.footer-links a:hover { color: var(--white); }
+.footer-links .footer-install {
+  margin-left: auto; padding: 9px 16px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
+  color: var(--white); font-size: 13px; font-weight: 600; line-height: 1;
+}
+.footer-links .footer-install:hover { border-color: var(--white); background: rgba(255,255,255,.06); }
+.site-footer .footer-bottom { margin-top: 36px; padding-top: 20px; font-size: 10.5px; }
+.install-btn { display: inline-flex; }
+.is-standalone .install-btn { display: none; }
+@media (max-width: 640px) {
+  .site-footer { padding: 44px var(--pad-x) 26px; }
+  .footer-top .brand img { width: 36px; }
+  .socials a { width: 36px; height: 36px; }
+  .footer-links { gap: 10px 20px; margin-top: 26px; }
+  .footer-links a { font-size: 13.5px; }
+  .footer-links .footer-install { margin-left: 0; flex-basis: 100%; justify-content: center; padding: 11px 16px; margin-top: 8px; }
+  .site-footer .footer-bottom { margin-top: 24px; padding-top: 16px; flex-direction: row; justify-content: space-between; gap: 8px; font-size: 9.5px; letter-spacing: .04em; }
+}
+
+/* Install help sheet (iPhone and browsers without an install prompt) */
+.install-sheet { position: fixed; inset: 0; z-index: 120; display: grid; align-items: end; justify-items: center; background: rgba(0,0,0,.45); padding: 16px; animation: fade .2s ease; }
+.install-sheet .box { background: #fff; color: var(--ink); width: min(420px, 100%); border-radius: 16px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.install-sheet h3 { font-size: 18px; font-weight: 600; letter-spacing: -.02em; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+.install-sheet h3 img { width: 32px; height: 32px; border-radius: 8px; }
+.install-sheet ol { padding-left: 20px; font-size: 14.5px; line-height: 1.7; color: var(--ink-65); margin-bottom: 18px; }
+.install-sheet ol b { color: var(--ink); }
+.install-sheet .share-ico { display: inline-block; width: 16px; height: 16px; vertical-align: -2px; }
+.install-sheet .btn { width: 100%; }
+@keyframes fade { from { opacity: 0; } }
+
+/* ---------- Compact "How I work" ---------- */
+@media (min-width: 861px) {
+  #process .step { padding: 22px 0; grid-template-columns: 56px 1fr; }
+}
+@media (max-width: 860px) {
+  #process { padding-top: 64px; padding-bottom: 64px; }
+  #process .process { gap: 24px; }
+  #process .eyebrow { margin-bottom: 12px; }
+  #process .h2 { font-size: 32px; line-height: 1.05; margin-bottom: 12px; }
+  #process .lead { font-size: 15px; }
+  #process .step { grid-template-columns: 34px 1fr; gap: 10px; padding: 14px 0; }
+  #process .step .index-num { padding-top: 3px; font-size: 11px; }
+  #process .step h3 { font-size: 17px; margin-bottom: 4px; line-height: 1.25; }
+  #process .step p { font-size: 13px; line-height: 1.55; }
+}

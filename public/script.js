@@ -120,10 +120,26 @@
     deferredPrompt = e;
     document.documentElement.classList.add('can-install');
   });
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone) document.documentElement.classList.add('is-standalone');
+  window.addEventListener('appinstalled', () => document.documentElement.classList.add('is-standalone'));
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const showInstallHelp = () => {
+    const share = '<svg class="share-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+    const steps = isIOS
+      ? `<li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button ${share} at the bottom of the screen.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>`
+      : '<li>Open your browser menu (<b>⋮</b> or <b>⋯</b>).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Confirm, and CodeNoJutsu appears with your other apps.</li>';
+    const el = document.createElement('div');
+    el.className = 'install-sheet';
+    el.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="Install the app"><h3><img src="/assets/icon-192.png" alt="">Install CodeNoJutsu</h3><ol>${steps}</ol><button type="button" class="btn btn-dark">Got It</button></div>`;
+    const close = () => el.remove();
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.btn')) close(); });
+    document.body.appendChild(el);
+  };
   const installBtn = $('#install-btn');
   if (installBtn) {
     installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
+      if (!deferredPrompt) { showInstallHelp(); return; }
       deferredPrompt.prompt();
       await deferredPrompt.userChoice.catch(() => {});
       deferredPrompt = null;

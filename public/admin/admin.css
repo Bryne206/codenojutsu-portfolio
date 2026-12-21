@@ -185,3 +185,7 @@ table.log td.ip { font-family: var(--mono); font-size: 12px; color: var(--ink-45
   table.log td.when { font-size: 12px; white-space: normal; }
   table.log td.ip { display: none; }
 }
+
+.access-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 18px; }
+.access-head .sub { max-width: 560px; margin-bottom: 0; }
+.panel.access .list { margin-top: 4px; }
