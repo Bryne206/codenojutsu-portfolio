@@ -327,7 +327,7 @@
         <div id="view"></div>
       </div>
     </div>`;
-    $('#logout').addEventListener('click', async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); state.user = null; renderAuth('login', { notice: 'You have signed out.' }); });
+    $('#logout').addEventListener('click', async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); signedOut('You have signed out.'); });
     $('#menu').addEventListener('click', () => $('#side').classList.toggle('open'));
     $('#scrim').addEventListener('click', () => $('#side').classList.remove('open'));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#side')?.classList.remove('open'); });
@@ -644,6 +644,14 @@
         form.reset();
         toast('Password updated');
       });
+      view.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:20px"><h2>Signed in somewhere else?</h2>
+        <p class="sub">If you used a shared or lost phone or computer, this signs you out on every device, including this one.</p>
+        <button class="btn btn-ghost" type="button" id="out-all">Sign Out Everywhere</button></div>`);
+      $('#out-all').addEventListener('click', async () => {
+        if (!await confirmBox('Sign out everywhere?', 'You will need to sign in again on every device.', 'Sign Out Everywhere', false)) return;
+        await api('auth/logout-all', { method: 'POST' });
+        signedOut('You have been signed out on all devices.');
+      });
     },
   };
 
@@ -735,6 +743,47 @@
     });
   }
 
+  // ---------- auto sign-out ----------
+  // The dashboard never stays open unattended: leaving the page signs out at once, switching to
+  // another app or tab for more than AWAY_MS signs out, and so does IDLE_MS with no activity.
+  const AWAY_MS = 60 * 1000;
+  const IDLE_MS = 15 * 60 * 1000;
+  let hiddenAt = 0;
+  let picking = false;
+  let idleTimer = 0;
+
+  function signedOut(notice) {
+    state.user = null;
+    clearTimeout(idleTimer);
+    $$('.overlay').forEach((el) => el.remove());
+    renderAuth('login', { notice });
+  }
+  function autoSignOut(notice) {
+    if (!state.user) return;
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'X-Requested-With': 'cnj' } }).catch(() => {});
+    signedOut(notice);
+  }
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    if (state.user) idleTimer = setTimeout(() => autoSignOut('You were inactive for a while, so we signed you out.'), IDLE_MS);
+  }
+  if (document.body.dataset.page !== 'account') {
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => addEventListener(ev, resetIdle, { passive: true, capture: true }));
+    // Choosing a photo opens the phone's picker, which hides the page. That must not sign out.
+    document.addEventListener('click', (e) => { if (e.target.matches('input[type=file]')) picking = true; }, true);
+    document.addEventListener('change', (e) => { if (e.target.matches('input[type=file]')) picking = false; }, true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      const away = hiddenAt && Date.now() - hiddenAt;
+      hiddenAt = 0;
+      if (picking) { picking = false; return; }
+      if (away > AWAY_MS) autoSignOut('You left the dashboard, so we signed you out. Please sign in again.');
+    });
+    addEventListener('pagehide', () => { if (state.user) navigator.sendBeacon('/api/auth/logout'); });
+    // A page restored from the back/forward cache must not show the dashboard again.
+    addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  }
+
   // ---------- boot ----------
   async function boot() {
     if (document.body.dataset.page === 'account') return renderAccountPage();
@@ -743,11 +792,13 @@
       if (s.setupRequired) return renderAuth('setup');
       if (!s.user) return renderAuth('login');
       state.user = s.user;
+      resetIdle();
       renderShell();
       route();
       refreshUnread();
     } catch (ex) {
-      app.innerHTML = authWrap(`<h1>Can't reach the server</h1><p>${esc(ex.message)}</p><button class="btn btn-dark" type="button" onclick="location.reload()">Try Again</button>`);
+      app.innerHTML = authWrap(`<h1>Can't reach the server</h1><p>${esc(ex.message)}</p><button class="btn btn-dark" type="button" id="retry">Try Again</button>`);
+      $('#retry')?.addEventListener('click', () => location.reload());
     }
   }
   boot();

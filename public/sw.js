@@ -1,5 +1,5 @@
 // CodeNoJutsu service worker: makes the site installable and usable offline.
-const VERSION = 'cnj-v21';
+const VERSION = 'cnj-v22';
 const CORE = [
   '/', '/about', '/work', '/team', '/contact', '/offline',
   '/styles.css', '/script.js', '/manifest.webmanifest',

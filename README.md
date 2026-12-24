@@ -46,3 +46,10 @@ DATABASE_URL=postgres://... npm run dev   # http://localhost:3000
 ## Placeholders
 
 LinkedIn and X links in the footer are still `#`. Search the HTML for `EDIT`.
+
+## Security notes
+
+- Sessions: the cookie lasts only while the browser is open, the dashboard signs out after 15 minutes idle (server: 20), and no session lives past 8 hours. Leaving the dashboard page signs out at once; switching away for more than a minute signs out on return (except while choosing a photo).
+- Ten failed sign-in, recovery or password attempts from one network in 15 minutes block that network for 15 minutes.
+- Uploaded images are checked by their file bytes, not just their name.
+- `vercel.json` sets a Content-Security-Policy. The two small inline `<script>` blocks in each page's `<head>` are allowed by their SHA-256 hash, so if you change either one, update its hash in `vercel.json` (any new inline script or `onclick` attribute will be blocked).

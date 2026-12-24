@@ -2,7 +2,7 @@
 import { query, one, getSetting, setSetting, deleteSetting } from '../lib/db.js';
 import {
   currentUser, startSession, endSession, checkLogin, createLinkToken, findLinkToken, setPassword,
-  passwordProblem, hashPassword, newRecoveryCode, sha256, normalizeCode, randomToken,
+  passwordProblem, hashPassword, newRecoveryCode, sha256, normalizeCode, randomToken, revokeSessions,
 } from '../lib/auth.js';
 import { sendMail, mailConfig, escapeHtml } from '../lib/mail.js';
 
@@ -57,8 +57,18 @@ async function log(user, req, action, detail = '') {
   );
 }
 
+// Blocks a network after too many failed sign-in, recovery or password attempts (any account).
+const FAILED_ACTIONS = ['Failed sign-in', 'Failed recovery attempt', 'Failed setup attempt', 'Wrong current password'];
+async function guardAttempts(req) {
+  const r = await one(
+    "SELECT count(*)::int AS n FROM activity WHERE ip = $1 AND action = ANY($2) AND created_at > now() - interval '15 minutes'",
+    [ip(req), FAILED_ACTIONS],
+  );
+  if (r.n >= 10) fail(429, 'Too many tries from this network. Please wait 15 minutes and try again.');
+}
+
 async function requireUser(req, roles = ['admin']) {
-  const user = await currentUser(req);
+  const user = await currentUser(req, req.cnjRes);
   if (!user) fail(401, 'Please sign in.');
   if (!roles.includes(user.role)) fail(403, 'Only the site owner can do that.');
   if (req.method !== 'GET' && req.headers['x-requested-with'] !== 'cnj') fail(403, 'Bad request origin.');
@@ -72,6 +82,12 @@ async function saveImage(dataUrl) {
   if (!m || !MIME_OK.has(m[1].toLowerCase())) fail(400, 'Images must be JPG, PNG or WebP.');
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 4 * 1024 * 1024) fail(413, 'Image is larger than 4 MB.');
+  // Check the file really is the image type it claims to be.
+  const head = buf.subarray(0, 12);
+  const real = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff ? 'image/jpeg'
+    : head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'image/png'
+      : head.subarray(0, 4).toString() === 'RIFF' && head.subarray(8, 12).toString() === 'WEBP' ? 'image/webp' : null;
+  if (real !== m[1].toLowerCase()) fail(400, 'That file is not a real JPG, PNG or WebP image.');
   const row = await one('INSERT INTO images (mime, data) VALUES ($1, $2) RETURNING id', [m[1].toLowerCase(), buf]);
   return row.id;
 }
@@ -191,7 +207,11 @@ route('POST', 'auth/setup', async (req, res) => {
   const admins = await one("SELECT count(*)::int AS n FROM users WHERE role = 'admin'");
   if (admins.n > 0) fail(400, 'The owner account already exists. Please sign in.');
   const expected = process.env.SETUP_CODE ? sha256(normalizeCode(process.env.SETUP_CODE)) : await getSetting('setup_code_hash');
-  if (!expected || sha256(normalizeCode(b.code)) !== expected) fail(403, 'That setup code is not right.');
+  await guardAttempts(req);
+  if (!expected || sha256(normalizeCode(b.code)) !== expected) {
+    await log(null, req, 'Failed setup attempt');
+    fail(403, 'That setup code is not right.');
+  }
   const name = str(b.name, 100);
   const email = str(b.email, 200).toLowerCase();
   if (!name) fail(400, 'Please enter your name.');
@@ -213,6 +233,7 @@ route('POST', 'auth/setup', async (req, res) => {
 
 route('POST', 'auth/login', async (req, res) => {
   const b = await readBody(req);
+  await guardAttempts(req);
   const result = await checkLogin(b.email, b.password);
   if (result.error) {
     await log(null, req, 'Failed sign-in', str(b.email, 200));
@@ -220,6 +241,14 @@ route('POST', 'auth/login', async (req, res) => {
   }
   await startSession(req, res, result.user);
   await log(result.user, req, 'Signed in');
+  return { ok: true };
+});
+
+route('POST', 'auth/logout-all', async (req, res) => {
+  const user = await requireUser(req, ['admin', 'staff']);
+  await revokeSessions(user.id);
+  endSession(req, res);
+  await log(user, req, 'Signed out on all devices');
   return { ok: true };
 });
 
@@ -252,6 +281,7 @@ route('POST', 'auth/forgot', async (req) => {
 
 route('POST', 'auth/recover', async (req, res) => {
   const b = await readBody(req);
+  await guardAttempts(req);
   const expected = await getSetting('recovery_code_hash');
   const user = await one("SELECT * FROM users WHERE lower(email) = lower($1) AND role = 'admin'", [str(b.email, 200)]);
   if (!expected || !user || sha256(normalizeCode(b.code)) !== expected) {
@@ -290,9 +320,13 @@ route('POST', 'auth/accept', async (req, res) => {
 route('POST', 'auth/password', async (req, res) => {
   const user = await requireUser(req, ['admin', 'staff']);
   const b = await readBody(req);
+  await guardAttempts(req);
   const full = await one('SELECT password_hash FROM users WHERE id = $1', [user.id]);
   const bcrypt = (await import('bcryptjs')).default;
-  if (!(await bcrypt.compare(String(b.current || ''), full.password_hash))) fail(400, 'Your current password is not right.');
+  if (!(await bcrypt.compare(String(b.current || ''), full.password_hash))) {
+    await log(user, req, 'Wrong current password');
+    fail(400, 'Your current password is not right.');
+  }
   const problem = passwordProblem(b.password);
   if (problem) fail(400, problem);
   const updated = await setPassword(user.id, b.password);
@@ -637,6 +671,7 @@ route('GET', 'admin/overview', async (req) => {
 });
 
 export default async function handler(req, res) {
+  req.cnjRes = res;
   const url = new URL(req.url, 'http://x');
   const path = (url.searchParams.get('route') || url.pathname.replace(/^\/api\/?/, '')).replace(/^\/|\/$/g, '');
   try {

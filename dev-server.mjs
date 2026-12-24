@@ -5,6 +5,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import handler from './api/index.js';
 
+// Apply the same response headers as vercel.json (CSP etc.) so local testing matches production.
+const vercelHeaders = JSON.parse(await fs.readFile(new URL('./vercel.json', import.meta.url), 'utf8')).headers
+  .map((h) => ({ re: new RegExp(`^${h.source.replace(/\/\(\.\*\)/, '/.*')}$`), headers: h.headers }));
+
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), 'public');
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
@@ -13,6 +17,7 @@ const types = {
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  for (const h of vercelHeaders) if (h.re.test(url.pathname)) for (const { key, value } of h.headers) if (key !== 'Strict-Transport-Security') res.setHeader(key, value);
   if (url.pathname.startsWith('/api/')) return handler(req, res);
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
   if (p.endsWith('/')) p += 'index.html';
