@@ -8,10 +8,31 @@ SELECT * FROM (VALUES
    true, 1, '/assets/felduf.jpg'),
   ('Wear Jesu', 'Fashion Store',
    'An online store for a faith-inspired clothing brand made in Ghana. Shoppers pay with mobile money and confirm orders on WhatsApp.',
-   'https://wearjesu.netlify.app', ARRAY['Next.js','E-commerce','Mobile money'], '[]'::jsonb, false, 2, '/assets/wearjesu.jpg'),
+   'https://wearjesu.netlify.app', ARRAY['Next.js','E-commerce','Mobile money'], '[]'::jsonb, false, 7, '/assets/wearjesu.jpg'),
   ('Rhema Foundation', 'Non-profit',
    'A website for a Kumasi non-profit running school support, health outreach, food drives and skills training. Visitors can explore programmes, read field stories and donate by mobile money or card.',
-   'https://outreachrhemafoundation.vercel.app', ARRAY['Donations','Paystack','Non-profit'], '[]'::jsonb, false, 3, '/assets/rhema.jpg')
+   'https://outreachrhemafoundation.vercel.app', ARRAY['Donations','Paystack','Non-profit'], '[]'::jsonb, false, 8, '/assets/rhema.jpg'),
+  ('Stormrex Eatery', 'Restaurant',
+   'A website for a Ghanaian eatery in Adenta. Guests see what is cooking each day, order jollof, banku or fufu for pickup or delivery, and reserve a table. Staff run orders, bookings and the menu from their own dashboard.',
+   'https://stormrex-eatery.vercel.app', ARRAY['Next.js','Online orders','Bookings'], '[]'::jsonb, false, 2, '/assets/stormrex.jpg'),
+  ('Didi Good Essentials', 'E-commerce',
+   'An online shop for a maker of soaps, bleach, disinfectants and cleaning tools. Shoppers browse by what they are cleaning, catch seasonal deals and fill a basket in Ghana cedis.',
+   'https://didigoodessentials.vercel.app', ARRAY['Online shop','Basket','Offers'], '[]'::jsonb, false, 3, '/assets/didigood.jpg'),
+  ('Eniola Dental Care', 'Healthcare',
+   'A website for a dental group with clinics across Ghana. Patients explore treatments from check-ups to braces and implants, find the nearest clinic and book an appointment. It also installs as an app.',
+   'https://dentalproject-rho.vercel.app', ARRAY['Appointments','Clinic finder','Web app'], '[]'::jsonb, false, 4, '/assets/eniola.jpg'),
+  ('VicAnn Grill & Burgers', 'Restaurant',
+   'A bold website for a burger grill in Adoato, open daily from 11am. Visitors flip through the menu, combos and gallery, read the story and find their way there. It also installs as an app.',
+   'https://vicann-grill-burgers.vercel.app', ARRAY['Menu','Combos','Web app'], '[]'::jsonb, false, 5, '/assets/vicanngrill.jpg'),
+  ('VicAnn Cafe', 'Restaurant',
+   'A website for a coffee, bakery and breakfast spot. Guests build their own drink, add pastries to a cart, see the offers and book a table.',
+   'https://coffeecafe-plum.vercel.app', ARRAY['Menu','Cart','Table booking'], '[]'::jsonb, false, 6, '/assets/vicanncafe.jpg'),
+  ('Brynegear', 'Concept',
+   'A demo store for gaming and work mice, built to show what a product page can do. Visitors change the lighting, add weights, remap buttons and feel the difference DPI makes before they buy.',
+   'https://mouseproject.vercel.app', ARRAY['Demo store','Product builder','Interactive'], '[]'::jsonb, false, 9, '/assets/brynegear.jpg'),
+  ('IronHorn Scripture', 'Concept',
+   'An illustrated archive of a fictional world, the Iron Wastes. Readers move through its machines, relics and factions in a design inspired by old printed field guides.',
+   'https://ironscriptureproject.vercel.app', ARRAY['Storytelling','Illustration','Archive'], '[]'::jsonb, false, 10, '/assets/ironscripture.jpg')
 ) AS v(title, category, summary, url, tags, specs, featured, sort, image_path)
 WHERE NOT EXISTS (SELECT 1 FROM projects);
 
