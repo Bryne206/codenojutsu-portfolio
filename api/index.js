@@ -39,7 +39,15 @@ async function readBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { return {}; }
 }
 
-const ip = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+// The real client IP. On Vercel x-real-ip is set by the platform and cannot be spoofed by the
+// caller; x-forwarded-for can be prepended by the caller, so trust the LAST hop (added by Vercel),
+// never the first. This keeps rate limits and the activity log honest.
+const ip = (req) => {
+  const real = String(req.headers['x-real-ip'] || '').trim();
+  if (real) return real;
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return fwd.length ? fwd[fwd.length - 1] : (req.socket?.remoteAddress || '').trim();
+};
 const str = (v, max = 2000) => String(v ?? '').trim().slice(0, max);
 const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const isUrl = (u) => !u || /^https?:\/\/[^\s]+$/i.test(u);
