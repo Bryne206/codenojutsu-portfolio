@@ -781,3 +781,13 @@ body { transition: background-color .3s ease, color .3s ease; }
 @media (max-width: 860px) {
   .theme-toggle { margin-left: auto; margin-right: 4px; width: 38px; height: 38px; }
 }
+
+/* No visible scroll bars (pages still scroll), and a steady layout on phones: no pinch or double-tap zoom, no sideways drift. */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior-x: none; }
+html, body { max-width: 100%; overflow-x: clip; }
+@media (max-width: 860px) {
+  /* iPhone zooms in on any field with text smaller than 16px; keep every field at 16px. */
+  input, textarea, select { font-size: 16px !important; }
+}

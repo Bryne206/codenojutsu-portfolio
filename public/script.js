@@ -501,3 +501,16 @@
     });
   }
 })();
+
+// iPhone Safari ignores user-scalable=no, so block pinch and double-tap zoom here too.
+(() => {
+  const stop = (e) => e.preventDefault();
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, stop, { passive: false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+  let lastTap = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTap < 300 && !e.target.closest('input, textarea, select, button, a, label')) e.preventDefault();
+    lastTap = now;
+  }, { passive: false });
+})();
