@@ -455,3 +455,39 @@ body.admin .toast.err { background: #d93b2b; color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .ncard, .gauge .tk.on, .line-chart .ln, .line-chart .area, .line-chart .dot, .track i, .slim i, .vtrack i { animation: none !important; stroke-dashoffset: 0; }
 }
+
+/* Sign-in card: fits short screens (scrolls instead of being cut off) and stays compact. */
+body.admin .auth { display: flex; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
+body.admin .auth-card { margin: auto; max-width: 400px; padding: 30px 32px; border-radius: 26px; }
+body.admin .auth-card .logo { width: 42px; margin-bottom: 16px; }
+body.admin .auth-card h1 { font-size: 28px; margin-bottom: 4px; }
+body.admin .auth-card > p { margin-bottom: 18px; font-size: 13.5px; }
+body.admin .auth-card .form { gap: 14px; }
+body.admin .auth-card .notice { margin-bottom: 14px; padding: 11px 14px; font-size: 13.5px; }
+body.admin .auth-links { margin-top: 16px; gap: 8px; justify-content: flex-start; }
+body.admin .auth-links .back-site { margin: 0 0 0 auto; }
+@media (max-height: 760px) {
+  body.admin .auth-card { padding: 22px 26px; }
+  body.admin .auth-card .logo { width: 34px; margin-bottom: 10px; }
+  body.admin .auth-card h1 { font-size: 24px; }
+  body.admin .auth-card > p { margin-bottom: 12px; }
+  body.admin .auth-card .form { gap: 10px; }
+}
+
+/* Rail without the logo: the menu scrolls inside if space is short, so Sign out always stays in view. */
+body.admin .side { padding: 20px 0 16px; }
+body.admin .side nav { flex: 1 1 auto; min-height: 0; align-content: start; }
+@media (max-height: 760px) and (min-width: 821px) {
+  /* Short windows: the menu scrolls inside the rail (hover labels give way to the native tooltip). */
+  body.admin .side nav { overflow-y: auto; padding: 4px 14px; margin: 0 -14px; }
+  body.admin .side nav a:hover .lbl { display: none !important; }
+}
+body.admin .side-foot { flex: none; padding-top: 10px; }
+@media (max-height: 700px) and (min-width: 821px) {
+  body.admin .side nav { gap: 2px; }
+  body.admin .side nav a, body.admin .side-icon { width: 40px; height: 40px; }
+  body.admin .avatar { display: none; }
+}
+body.admin .top-logo { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--neo-card); box-shadow: var(--raise-sm); }
+body.admin .top-logo img { width: 24px; }
+body.admin[data-neo="dark"] .top-logo img { filter: invert(1); }

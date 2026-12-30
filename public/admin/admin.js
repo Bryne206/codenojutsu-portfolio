@@ -179,8 +179,13 @@
   const state = { user: null, view: 'overview', unread: 0 };
 
   // ---------- auth screens ----------
-  const authWrap = (inner) => `<main class="auth"><div class="auth-card"><img class="logo" src="/assets/logo-dark.webp" alt="CodeNoJutsu">${inner}
-    <a class="mini back-site" href="/">Back to the website</a></div></main>`;
+  // The small link buttons (forgot password etc.) share one row with "Back to the website" to keep the card short.
+  const authWrap = (inner) => {
+    let links = '';
+    const body = inner.replace(/<div class="auth-links">([\s\S]*?)<\/div>\s*$/, (_, b) => { links = b; return ''; });
+    return `<main class="auth"><div class="auth-card"><img class="logo" src="/assets/logo-dark.webp" alt="CodeNoJutsu">${body}
+    <div class="auth-links">${links}<a class="mini back-site" href="/">Back to the website</a></div></div></main>`;
+  };
 
   function renderAuth(mode, extra = {}) {
     if (mode === 'setup') {
@@ -330,7 +335,6 @@
     const month = new Date().toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
     app.innerHTML = `<div class="shell">
       <aside class="side" id="side">
-        <a class="brand" href="/" title="Go to the website"><img src="/assets/logo-dark.webp" alt="CodeNoJutsu"><span class="lbl">CodeNoJutsu</span></a>
         <nav aria-label="Dashboard">${nav}</nav>
         <div class="side-foot">
           <a class="side-icon" href="/" target="_blank" rel="noopener" title="View site">${svgIcon('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')}<span class="lbl">View site</span></a>
@@ -344,7 +348,7 @@
           <button type="button" class="menu-btn" id="menu" aria-label="Open menu">${svgIcon('<path d="M4 7h16M4 12h16M4 17h10"/>')}</button>
           <div class="head-text"><h1 id="title"></h1><p class="greet-sub" id="subtitle"></p><nav class="crumbs" id="crumbs" hidden></nav></div>
           <div class="actions" id="actions"></div>
-          <div class="neo-tools"><span class="date-pill">${svgIcon(CAL)}${esc(month)}</span><button type="button" class="round-btn" id="neo-theme"></button></div>
+          <div class="neo-tools"><span class="top-logo" aria-hidden="true"><img src="/assets/logo-dark.webp" alt=""></span><span class="date-pill">${svgIcon(CAL)}${esc(month)}</span><button type="button" class="round-btn" id="neo-theme"></button></div>
         </div>
         <div id="view"></div>
       </div>
