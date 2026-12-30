@@ -307,26 +307,50 @@
   const allowed = (v) => VIEWS[v] && (!VIEWS[v].admin || state.user.role === 'admin') && (!VIEWS[v].staff || state.user.role === 'staff');
   const home = () => (state.user.role === 'admin' ? 'overview' : 'profile');
 
+  const initialsOf = (n) => String(n || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+  const svgIcon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const MOON = '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>';
+  const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const CAL = '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
+
+  // Dashboard light/dark, remembered on this device (separate from the public site's switch).
+  const adminTheme = () => localStorage.getItem('cnj-admin-theme') === 'dark' ? 'dark' : 'light';
+  function applyAdminTheme(t) {
+    document.body.dataset.neo = t;
+    const m = document.querySelector('meta[name=theme-color]');
+    if (m) m.content = t === 'dark' ? '#1d2025' : '#e9ebef';
+    const b = $('#neo-theme');
+    if (b) { b.innerHTML = svgIcon(t === 'dark' ? SUN : MOON); b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); }
+  }
+  applyAdminTheme(adminTheme());
+
   function renderShell() {
     const nav = Object.entries(VIEWS).filter(([k]) => allowed(k)).map(([k, v]) => `
-      <a href="#${k}" data-view="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${v.label}${k === 'messages' ? '<span class="badge" id="unread" hidden></span>' : ''}</a>`).join('');
+      <a href="#${k}" data-view="${k}" title="${v.label}">${svgIcon(ICONS[k])}<span class="lbl">${v.label}</span>${k === 'messages' ? '<span class="badge" id="unread" hidden></span>' : ''}</a>`).join('');
+    const month = new Date().toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
     app.innerHTML = `<div class="shell">
       <aside class="side" id="side">
-        <a class="brand" href="/"><img src="/assets/logo-light.webp" alt=""><span class="brand-name">CodeNoJutsu<small>Dashboard</small></span></a>
+        <a class="brand" href="/" title="Go to the website"><img src="/assets/logo-dark.webp" alt="CodeNoJutsu"><span class="lbl">CodeNoJutsu</span></a>
         <nav aria-label="Dashboard">${nav}</nav>
-        <div class="side-foot"><strong>${esc(state.user.name)}</strong><span>${esc(state.user.email)} · ${state.user.role === 'admin' ? 'Owner' : 'Staff'}</span>
-          <a class="side-btn" href="/" target="_blank" rel="noopener">View site</a><button type="button" class="side-btn" id="logout">Sign out</button></div>
+        <div class="side-foot">
+          <a class="side-icon" href="/" target="_blank" rel="noopener" title="View site">${svgIcon('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')}<span class="lbl">View site</span></a>
+          <button type="button" class="side-icon" id="logout" title="Sign out">${svgIcon('<path d="M12 3v9M6.3 7a8 8 0 1 0 11.4 0"/>')}<span class="lbl">Sign out</span></button>
+          <span class="avatar" title="${esc(state.user.name)} · ${state.user.role === 'admin' ? 'Owner' : 'Team'}">${esc(initialsOf(state.user.name))}</span>
+        </div>
       </aside>
       <div class="side-scrim" id="scrim" aria-hidden="true"></div>
       <div class="main">
         <div class="topbar">
-          <button type="button" class="menu-btn" id="menu" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-          <div><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav><h1 id="title"></h1></div>
+          <button type="button" class="menu-btn" id="menu" aria-label="Open menu">${svgIcon('<path d="M4 7h16M4 12h16M4 17h10"/>')}</button>
+          <div class="head-text"><h1 id="title"></h1><p class="greet-sub" id="subtitle"></p><nav class="crumbs" id="crumbs" hidden></nav></div>
           <div class="actions" id="actions"></div>
+          <div class="neo-tools"><span class="date-pill">${svgIcon(CAL)}${esc(month)}</span><button type="button" class="round-btn" id="neo-theme"></button></div>
         </div>
         <div id="view"></div>
       </div>
     </div>`;
+    applyAdminTheme(adminTheme());
+    $('#neo-theme').addEventListener('click', () => { const t = adminTheme() === 'dark' ? 'light' : 'dark'; localStorage.setItem('cnj-admin-theme', t); applyAdminTheme(t); });
     $('#logout').addEventListener('click', async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); signedOut('You have signed out.'); });
     $('#menu').addEventListener('click', () => $('#side').classList.toggle('open'));
     $('#scrim').addEventListener('click', () => $('#side').classList.remove('open'));
@@ -334,11 +358,110 @@
     $('#side').addEventListener('click', (e) => { if (e.target.closest('a[data-view]')) $('#side').classList.remove('open'); });
   }
 
-  function setHead(title, actions = '') {
+  function setHead(title, actions = '', subtitle = '') {
     $('#title').textContent = title;
-    $('#crumbs').innerHTML = `<a href="/">Website</a><span class="sep">/</span><span aria-current="page">Dashboard</span>`;
+    $('#subtitle').innerHTML = subtitle;
+    $('#subtitle').hidden = !subtitle;
+    $('#title').classList.toggle('greet', Boolean(subtitle));
     $('#actions').innerHTML = actions;
     document.title = `${title} | CodeNoJutsu Admin`;
+  }
+
+  // ---------- small charts (plain SVG, no libraries) ----------
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function countUp(root = document) {
+    $$('[data-count]', root).forEach((el) => {
+      const end = Number(el.dataset.count) || 0;
+      const suffix = el.dataset.suffix || '';
+      if (reduceMotion || !end) { el.textContent = end + suffix; return; }
+      const t0 = performance.now();
+      const dur = 1100;
+      const tick = (t) => {
+        const k = Math.min(1, (t - t0) / dur);
+        el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))) + suffix;
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // Radial tick gauge: ratio 0..1 of the ticks light up in the accent colour.
+  function gauge(ratio, big, small) {
+    const n = 44;
+    const lit = Math.round(Math.max(0, Math.min(1, ratio)) * n);
+    let ticks = '';
+    for (let i = 0; i < n; i++) {
+      const ang = (-220 + (i * 260) / (n - 1)) * (Math.PI / 180);
+      const r1 = 78; const r2 = i < lit ? 94 : 90;
+      const x1 = 110 + r1 * Math.cos(ang); const y1 = 110 + r1 * Math.sin(ang);
+      const x2 = 110 + r2 * Math.cos(ang); const y2 = 110 + r2 * Math.sin(ang);
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${i < lit ? 'tk on' : 'tk'}" style="--i:${i}"/>`;
+    }
+    return `<div class="gauge"><svg viewBox="0 0 220 220" aria-hidden="true">${ticks}</svg>
+      <div class="gauge-core"><b>${big}</b><span>${small}</span></div></div>`;
+  }
+
+  // Smooth line chart with a soft area fill, dots and a hover read-out.
+  function lineChart(points, labels, tipLabel) {
+    const W = 640; const H = 190; const padX = 14; const padT = 16; const padB = 10;
+    const max = Math.max(1, ...points);
+    const xs = points.map((_, i) => padX + (i * (W - padX * 2)) / Math.max(1, points.length - 1));
+    const ys = points.map((v) => padT + (1 - v / max) * (H - padT - padB));
+    let d = `M${xs[0]},${ys[0]}`;
+    for (let i = 0; i < xs.length - 1; i++) {
+      const x0 = xs[i - 1] ?? xs[i]; const y0 = ys[i - 1] ?? ys[i];
+      const x3 = xs[i + 2] ?? xs[i + 1]; const y3 = ys[i + 2] ?? ys[i + 1];
+      const c1x = xs[i] + (xs[i + 1] - x0) / 6; const c1y = ys[i] + (ys[i + 1] - y0) / 6;
+      const c2x = xs[i + 1] - (x3 - xs[i]) / 6; const c2y = ys[i + 1] - (y3 - ys[i]) / 6;
+      d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${xs[i + 1].toFixed(1)},${ys[i + 1].toFixed(1)}`;
+    }
+    const avg = points.reduce((a, v) => a + v, 0) / points.length;
+    const ay = padT + (1 - avg / max) * (H - padT - padB);
+    const area = `${d} L${xs[xs.length - 1]},${H - padB} L${xs[0]},${H - padB} Z`;
+    const dots = xs.map((x, i) => `<circle cx="${x.toFixed(1)}" cy="${ys[i].toFixed(1)}" r="${i === xs.length - 1 ? 5 : 3.5}" class="dot${i === xs.length - 1 ? ' last' : ''}"/>`).join('');
+    const lbls = labels.map((l) => `<span>${esc(l)}</span>`).join('');
+    const hits = xs.map((x, i) => `<rect x="${(x - (W - padX * 2) / (points.length - 1) / 2).toFixed(1)}" y="0" width="${((W - padX * 2) / (points.length - 1)).toFixed(1)}" height="${H}" fill="transparent" data-i="${i}"/>`).join('');
+    const id = `g${Math.random().toString(36).slice(2, 8)}`;
+    return `<div class="line-wrap" data-tip="${esc(tipLabel)}"><svg viewBox="0 0 ${W} ${H}" class="line-chart" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+      <line x1="${padX}" x2="${W - padX}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}" class="avg"/>
+      <path d="${area}" fill="url(#${id})" class="area"/>
+      <path d="${d}" class="ln" pathLength="1"/>
+      ${dots}${hits}</svg><div class="x-labels">${lbls}</div><div class="tip" hidden></div></div>`;
+  }
+  function bindLineTips(wrap, points, labels) {
+    const tip = $('.tip', wrap);
+    const unit = wrap.dataset.tip;
+    wrap.addEventListener('pointermove', (e) => {
+      const r = e.target.closest('rect[data-i]');
+      if (!r) return;
+      const i = Number(r.dataset.i);
+      tip.hidden = false;
+      tip.innerHTML = `<b>${points[i]}</b><span>${esc(unit)} · week of ${esc(labels[i])}</span>`;
+      const box = wrap.getBoundingClientRect();
+      const x = (i / (points.length - 1)) * box.width;
+      tip.style.left = `${Math.min(Math.max(x, 70), box.width - 70)}px`;
+      $$('.dot', wrap).forEach((d, j) => d.classList.toggle('hot', j === i));
+    });
+    wrap.addEventListener('pointerleave', () => { tip.hidden = true; $$('.dot', wrap).forEach((d) => d.classList.remove('hot')); });
+  }
+
+  // Jump bar: type a page name ("messages", "add project") and press Enter.
+  function jumpBar() {
+    return `<form class="jump" id="jump" autocomplete="off"><input id="jump-q" placeholder="Jump to… try “messages”, “add project” or “gallery”" aria-label="Jump to a page">
+      <button type="submit" class="go" aria-label="Go">${svgIcon('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button></form>`;
+  }
+  function bindJump() {
+    $('#jump').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = $('#jump-q').value.trim().toLowerCase();
+      if (!q) return;
+      if (/add|new/.test(q) && /project/.test(q)) { location.hash = '#projects'; setTimeout(() => editProject(null), 80); return; }
+      if (/add|new/.test(q) && /member|team/.test(q)) { location.hash = '#team'; setTimeout(() => editMember(null), 80); return; }
+      const hit = Object.entries(VIEWS).find(([k, v]) => allowed(k) && (k.startsWith(q) || v.label.toLowerCase().includes(q) || q.includes(k)))
+        || (/password|account/.test(q) && ['account']) || (/photo|picture/.test(q) && ['gallery']) || (/inbox|mail/.test(q) && ['messages']);
+      if (hit) { location.hash = `#${hit[0]}`; } else { toast('No page matches that. Try projects, team, messages or settings.', true); }
+    });
   }
 
   async function refreshUnread() {
@@ -367,17 +490,57 @@
   // ---------- views ----------
   const VIEW_FN = {
     async overview(view) {
-      setHead('Overview', '<a class="btn btn-dark" href="#projects" id="quick-add">Add Project</a>');
+      const hr = new Date().getHours();
+      const hello = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+      const first = String(state.user.name || '').split(/\s+/)[0];
       const [o, acts] = await Promise.all([api('admin/overview'), api('admin/activity')]);
-      view.innerHTML = `<div class="stats">
-          <div class="stat"><b>${o.projects}</b><span>Projects on the site</span><br><a class="mini" href="#projects">Manage</a></div>
-          <div class="stat"><b>${o.team}</b><span>Team members</span><br><a class="mini" href="#team">Manage</a></div>
-          <div class="stat"><b>${o.unread}</b><span>Unread messages</span><br><a class="mini" href="#messages">Open</a></div>
-          <div class="stat"><b>${o.photos}</b><span>Team gallery photos</span><br><a class="mini" href="#gallery">Open</a></div>
+      const sub = o.unread
+        ? `You have <b>${o.unread} unread message${o.unread === 1 ? '' : 's'}</b> waiting`
+        : `Your inbox is <b>all caught up</b>`;
+      setHead(`${hello}, ${first}`, '', `${sub} · ${o.projects} projects live`);
+      const labels = o.weeks.map((w) => new Date(w.week).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
+      const series = { messages: o.weeks.map((w) => w.messages), actions: o.weeks.map((w) => w.actions) };
+      const read = o.messages - o.unread;
+      const readPct = o.messages ? Math.round((read / o.messages) * 100) : 100;
+      const catMax = Math.max(1, ...o.categories.map((c) => c.n));
+      const teamMeters = [
+        ['Members', o.team], ['Logins', o.logins], ['Active', o.active_logins], ['Photos', o.photos],
+      ];
+      const meterMax = Math.max(1, ...teamMeters.map((m) => m[1]));
+      view.innerHTML = `<div class="neo-grid">
+        <div class="ncard c-gauge"><h2>Messages read</h2>
+          ${gauge(readPct / 100, `<span data-count="${readPct}" data-suffix="%">0%</span>`, `${read} of ${o.messages} read`)}
+          <a class="mini" href="#messages">Open inbox</a></div>
+        <div class="ncard c-line">
+          <div class="card-head"><div><h2 id="line-title">Messages, last 12 weeks</h2><p class="big"><span data-count="${series.messages.at(-1)}">0</span> <small>this week</small></p></div>
+            <div class="seg" role="tablist"><button type="button" class="on" data-s="messages" role="tab" aria-selected="true">Messages</button><button type="button" data-s="actions" role="tab" aria-selected="false">Activity</button></div></div>
+          <div id="line-box">${lineChart(series.messages, labels, 'messages')}</div></div>
+        <div class="ncard c-bars"><div class="card-head"><h2>Projects by type</h2><a class="mini" href="#projects">Manage</a></div>
+          <div class="hbars">${o.categories.map((c, i) => `<div class="hb"><span class="k">${esc(c.category)}</span><span class="track"><i style="--w:${(c.n / catMax) * 100}%;--d:${i * 90}ms" class="${i === 0 ? 'hot' : ''}"></i></span><b>${c.n}</b></div>`).join('') || '<p class="muted">No projects yet.</p>'}</div></div>
+        <div class="ncard c-meters"><div class="card-head"><h2>Team</h2><a class="mini" href="#team">Manage</a></div>
+          <div class="vmeters">${teamMeters.map(([k, v], i) => `<div class="vm"><b data-count="${v}">0</b><span class="vtrack"><i style="--h:${Math.max(14, (v / meterMax) * 100)}%;--d:${i * 110}ms" class="${i === teamMeters.length - 1 ? 'hot' : ''}"></i></span><span class="k">${k}</span></div>`).join('')}</div></div>
+        <div class="c-stack">
+          <div class="ncard c-stat"><div><h2>Unread</h2><p class="big"><span data-count="${o.unread}">0</span></p></div><span class="slim"><i style="--w:${o.messages ? (o.unread / o.messages) * 100 : 0}%"></i></span></div>
+          <div class="ncard c-stat"><div><h2>Email alerts</h2><p class="big small">${o.emailReady ? 'On' : 'Off'}</p></div>
+            <a href="#settings" class="toggle${o.emailReady ? ' on' : ''}" role="switch" aria-checked="${o.emailReady}" title="Change in Settings"><i></i></a></div>
         </div>
-        <div class="panel"><h2>Recent activity</h2><p class="sub">The latest things that happened on your dashboard.</p>
-          ${actTable(acts.slice(0, 8))}<p style="margin-top:16px"><a class="mini" href="#activity">See All Activity</a></p></div>`;
-      $('#quick-add').addEventListener('click', () => setTimeout(() => editProject(null), 50));
+        <div class="ncard c-acts"><div class="card-head"><h2>Recent activity</h2><a class="mini" href="#activity">See all</a></div>${actTable(acts.slice(0, 6))}</div>
+      </div>
+      ${jumpBar()}`;
+      countUp(view);
+      bindLineTips($('.line-wrap', view), series.messages, labels);
+      $('.seg', view).addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-s]');
+        if (!btn) return;
+        const k = btn.dataset.s;
+        $$('.seg button', view).forEach((x) => { x.classList.toggle('on', x === btn); x.setAttribute('aria-selected', String(x === btn)); });
+        $('#line-title').textContent = k === 'messages' ? 'Messages, last 12 weeks' : 'Dashboard activity, last 12 weeks';
+        $('.c-line .big span').dataset.count = series[k].at(-1);
+        countUp($('.c-line .big'));
+        $('#line-box').innerHTML = lineChart(series[k], labels, k === 'messages' ? 'messages' : 'actions');
+        bindLineTips($('.line-wrap', view), series[k], labels);
+      });
+      bindJump();
     },
 
     async projects(view) {

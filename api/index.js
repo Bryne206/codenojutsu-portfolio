@@ -671,11 +671,28 @@ route('POST', 'admin/recovery-code', async (req) => {
 
 route('GET', 'admin/overview', async (req) => {
   await requireUser(req, ['admin']);
-  return one(`SELECT
-    (SELECT count(*) FROM projects)::int AS projects,
-    (SELECT count(*) FROM team_members)::int AS team,
-    (SELECT count(*) FROM messages WHERE NOT is_read)::int AS unread,
-    (SELECT count(*) FROM gallery_photos WHERE status = 'approved')::int AS photos`);
+  const [counts, weeks, cats, mail] = await Promise.all([
+    one(`SELECT
+      (SELECT count(*) FROM projects)::int AS projects,
+      (SELECT count(*) FROM projects WHERE featured)::int AS featured,
+      (SELECT count(*) FROM team_members)::int AS team,
+      (SELECT count(*) FROM messages)::int AS messages,
+      (SELECT count(*) FROM messages WHERE NOT is_read)::int AS unread,
+      (SELECT count(*) FROM gallery_photos WHERE status = 'approved')::int AS photos,
+      (SELECT count(*) FROM users WHERE role = 'staff')::int AS logins,
+      (SELECT count(*) FROM users WHERE role = 'staff' AND status = 'active')::int AS active_logins,
+      (SELECT count(*) FROM users WHERE role = 'staff' AND last_login > now() - interval '30 days')::int AS recent_logins`),
+    // Last 12 weeks, oldest first: contact messages and dashboard actions per week.
+    query(`SELECT w.start::date AS week,
+        (SELECT count(*) FROM messages m WHERE m.created_at >= w.start AND m.created_at < w.start + interval '7 days')::int AS messages,
+        (SELECT count(*) FROM activity a WHERE a.created_at >= w.start AND a.created_at < w.start + interval '7 days'
+           AND a.action NOT IN ('Failed sign-in', 'Failed recovery attempt', 'Failed setup attempt', 'Wrong current password'))::int AS actions
+      FROM generate_series(date_trunc('week', now()) - interval '11 weeks', date_trunc('week', now()), interval '7 days') AS w(start)
+      ORDER BY w.start`),
+    query("SELECT COALESCE(NULLIF(category, ''), 'Other') AS category, count(*)::int AS n FROM projects GROUP BY 1 ORDER BY 2 DESC, 1"),
+    mailConfig(),
+  ]);
+  return { ...counts, weeks, categories: cats, emailReady: Boolean(mail.ready) };
 });
 
 export default async function handler(req, res) {
